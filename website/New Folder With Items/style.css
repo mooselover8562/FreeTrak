@@ -1,0 +1,57 @@
+:root {
+  --ink: #0A0C10;
+  --surface: #14181F;
+  --hairline: #1E232C;
+  --muted: #808A99;
+  --text: #FFFFFF;
+  --blue: #2F7BFF;
+  --cyan: #5EE3FF;
+  --red: #FF5A5F;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: linear-gradient(135deg, #000 0%, var(--ink) 45%, #2A272D 100%) fixed;
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--blue); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+
+header.top {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 0;
+}
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; font-size: 18px; }
+.brand:hover { text-decoration: none; }
+.brand img { width: 36px; height: 36px; border-radius: 9px; }
+
+footer {
+  max-width: 680px; border-top: 1px solid var(--hairline); color: var(--muted); font-size: 14px;
+  padding: 24px 0 40px; display: flex; gap: 20px; justify-content: space-between;
+}
+footer a { color: var(--muted); }
+footer a:hover { color: var(--text); }
+
+/* Privacy page */
+.doc { max-width: 680px; padding: 32px 0 64px; }
+.doc h1 {
+  font-size: clamp(36px, 8vw, 56px); line-height: .98; margin: 0 0 8px;
+  font-weight: 900; text-transform: uppercase; letter-spacing: -.02em; color: var(--blue);
+}
+.doc .date { color: var(--muted); margin: 0 0 32px; }
+.doc h2 { font-size: 20px; margin: 36px 0 8px; }
+.doc p, .doc li { color: #C9D0DA; font-size: 16px; }
+.doc ul { padding-left: 20px; }
+.doc li { margin-bottom: 6px; }
+.summary { background: var(--surface); border: 1px solid var(--hairline); border-radius: 20px; padding: 20px 22px; }
+.summary p { margin: 0; color: var(--text); }
+
