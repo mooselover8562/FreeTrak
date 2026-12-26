@@ -11,33 +11,65 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Daily Goal") {
-                    Stepper(value: $goal, in: 1000...5000, step: 50) {
-                        Text("\(goal) kcal").monospacedDigit()
-                    }
-                    NavigationLink("Recalculate from Body Stats") { GoalCalculatorView() }
+            CartoonForm(subtitle: "Behind the counter", title: "Settings", onClose: { dismiss() }) {
+                Section("Daily goal") {
+                    GoalStepper(goal: $goal)
+                    NavigationLink("Recalculate from body stats") { GoalCalculatorView() }
+                        .buttonStyle(CartoonRowStyle(showsChevron: true))
                 }
 
                 AIProviderSection()
 
                 Section("About") {
-                    NavigationLink("Health Sources") { SourcesView() }
-                    Link("Privacy Policy", destination: AppLinks.privacyPolicy)
+                    NavigationLink("Health sources") { SourcesView() }
+                        .buttonStyle(CartoonRowStyle(showsChevron: true))
+                    Link("Privacy policy", destination: AppLinks.privacyPolicy)
+                        .buttonStyle(CartoonRowStyle(showsChevron: true))
                 }
 
                 Section {} footer: {
                     Text(Disclaimer.text)
                 }
             }
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
         }
+    }
+}
+
+/// Daily calories with round minus and plus buttons. Hold to keep going.
+private struct GoalStepper: View {
+    @Binding var goal: Int
+    @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
+
+    var body: some View {
+        HStack {
+            step("minus", by: -50)
+            Spacer()
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(goal.formatted())
+                    .font(Cartoon.display(32, relativeTo: .title))
+                    .contentTransition(.numericText(value: Double(goal)))
+                Text("kcal").font(Cartoon.script(19))
+            }
+            Spacer()
+            step("plus", by: 50)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Daily goal")
+        .accessibilityValue("\(goal) calories")
+        .accessibilityAdjustableAction { change(by: $0 == .increment ? 50 : -50) }
+    }
+
+    private func step(_ symbol: String, by amount: Int) -> some View {
+        Button { change(by: amount) } label: {
+            CartoonBadge(symbol: symbol, fill: CartoonTheme(index: themeIndex).palette.tab, size: 44)
+        }
+        .buttonStyle(.cartoonPress)
+        .buttonRepeatBehavior(.enabled)
+    }
+
+    private func change(by amount: Int) {
+        withAnimation(.snappy(duration: 0.15)) { goal = min(max(goal + amount, 1000), 5000) }
     }
 }
 
@@ -62,20 +94,29 @@ struct AIProviderSection: View {
 
     var body: some View {
         Section {
-            Picker("Provider", selection: $providerRaw) {
-                ForEach(AIProvider.setupOrder) { Text($0.displayName).tag($0.rawValue) }
-            }
-            .pickerStyle(.segmented)
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
+            SegmentedPicker(title: "Provider", selection: $providerRaw,
+                            options: AIProvider.setupOrder.map { ($0.rawValue, $0.displayName) })
+                .onAppear(perform: load)
+                .onChange(of: providerRaw) { load() }
+                .onChange(of: apiKey) { _, newValue in
+                    let key = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                    Keychain.set(key, for: provider.keychainAccount)
+                    onKeyChanged(key)
+                    if status != .checking { status = .unknown }
+                }
+                .onChange(of: model) { _, newValue in
+                    UserDefaults.standard.set(newValue.trimmingCharacters(in: .whitespaces), forKey: provider.modelDefaultsKey)
+                }
 
             SecureField(provider.keyPlaceholder, text: $apiKey)
+                .font(Cartoon.code)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .onSubmit(verify)
 
             LabeledContent("Model") {
                 TextField(provider.defaultModel, text: $model)
+                    .font(Cartoon.code)
                     .multilineTextAlignment(.trailing)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -96,8 +137,9 @@ struct AIProviderSection: View {
                         }
                     }
                 } label: {
-                    Label("Choose from your available models", systemImage: "list.bullet")
+                    Label("Choose from your models", systemImage: "list.bullet")
                 }
+                .menuStyle(.button)
             }
 
             Button(action: verify) {
@@ -111,29 +153,20 @@ struct AIProviderSection: View {
 
             if case .failed(let message) = status {
                 Text(message)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
+                    .font(Cartoon.finePrint)
+                    .foregroundStyle(Cartoon.red)
             }
 
             Link(provider == .gemini ? "Get a free Google key" : "Get a \(provider.displayName) key", destination: provider.keyURL)
-            Link("View usage & billing", destination: provider.billingURL)
+                .buttonStyle(CartoonRowStyle(showsChevron: true))
+            Link("View usage and billing", destination: provider.billingURL)
+                .buttonStyle(CartoonRowStyle(showsChevron: true))
         } header: {
-            Text("Photo and Meal Logging")
+            Text("Photo and meal logging")
         } footer: {
             Text(provider == .gemini
                  ? "A free Google key covers everyday use. Your key stays on this iPhone."
                  : "\(provider.displayName) bills its keys separately from ChatGPT Plus or Claude Pro subscriptions. Your key stays on this iPhone.")
-        }
-        .onAppear(perform: load)
-        .onChange(of: providerRaw) { load() }
-        .onChange(of: apiKey) { _, newValue in
-            let key = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
-            Keychain.set(key, for: provider.keychainAccount)
-            onKeyChanged(key)
-            if status != .checking { status = .unknown }
-        }
-        .onChange(of: model) { _, newValue in
-            UserDefaults.standard.set(newValue.trimmingCharacters(in: .whitespaces), forKey: provider.modelDefaultsKey)
         }
     }
 
@@ -141,8 +174,8 @@ struct AIProviderSection: View {
     private var statusIcon: some View {
         switch status {
         case .checking: ProgressView()
-        case .connected: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-        case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(.red)
+        case .connected: Image(systemName: "checkmark.circle.fill").foregroundStyle(Cartoon.green)
+        case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(Cartoon.red)
         case .unknown: EmptyView()
         }
     }

@@ -47,58 +47,43 @@ struct AIConsentView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    Image(systemName: "hand.raised.fill")
-                        .font(.largeTitle)
-                        .foregroundStyle(.tint)
-                        .accessibilityHidden(true)
-
-                    Text("Send Meals to \(provider.companyName)?")
-                        .font(.title2.bold())
-
-                    VStack(alignment: .leading, spacing: 14) {
-                        Point(icon: "photo", title: "What's sent",
-                              text: "The meal photo you take or choose, any details you type about it, and meal descriptions you type. Nothing else: not your name, profile, weight or history.")
-                        Point(icon: "building.2", title: "Who it's sent to",
-                              text: "\(provider.companyName), the AI service you set up, directly from this iPhone using your own key. FreeTrak's developer never sees it.")
-                        Point(icon: "sparkles", title: "Why",
-                              text: "\(provider.companyName)'s AI estimates the calories and macros so you don't have to type them.")
-                        Point(icon: "doc.text", title: "How it's handled",
-                              text: "\(provider.companyName) processes it under its own privacy policy. Free plans may let \(provider.companyName) use what you send to improve its products.")
-                    }
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        Link("\(provider.companyName) Privacy Policy", destination: provider.privacyURL)
-                        Link("FreeTrak Privacy Policy", destination: AppLinks.privacyPolicy)
-                    }
-                    .font(.subheadline.weight(.semibold))
-
+            CartoonForm(subtitle: "Before you send", title: "Ask \(provider.companyName)?", onClose: { dismiss() }) {
+                Section {
+                    Point(icon: "photo.fill", title: "What's sent",
+                          text: "The meal photo you take or choose, any details you type about it, and meal descriptions you type. Nothing else: not your name, profile, weight or history.")
+                    Point(icon: "building.2.fill", title: "Who it's sent to",
+                          text: "\(provider.companyName), the AI service you set up, directly from this iPhone using your own key. FreeTrak's developer never sees it.")
+                    Point(icon: "sparkles", title: "Why",
+                          text: "\(provider.companyName)'s AI estimates the calories and macros so you don't have to type them.")
+                    Point(icon: "doc.text.fill", title: "How it's handled",
+                          text: "\(provider.companyName) processes it under its own privacy policy. Free plans may let \(provider.companyName) use what you send to improve its products.")
+                } header: {
+                    Text("Send meals to \(provider.companyName)?")
+                } footer: {
                     Text("Nothing is sent until you tap Allow. You can still log meals by barcode or by hand without this.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                 }
-                .padding(24)
+                Section {
+                    Link("\(provider.companyName) privacy policy", destination: provider.privacyURL)
+                    Link("FreeTrak privacy policy", destination: AppLinks.privacyPolicy)
+                }
+                .buttonStyle(CartoonRowStyle(showsChevron: true))
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 10) {
-                    Button {
+                    CartoonActionButton(title: "Allow") {
                         provider.hasConsent = true
                         dismiss()
                         onAllow()
-                    } label: {
-                        Text("Allow").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                     }
-                    .buttonStyle(.borderedProminent)
-
-                    Button("Don't Allow") { dismiss() }
-                        .padding(.vertical, 6)
+                    Button("Don't allow") { dismiss() }
+                        .font(Cartoon.display(17))
+                        .buttonStyle(CartoonChipStyle())
                 }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 8)
-                .background(.bar)
+                .padding(.horizontal, 22)
+                .padding(.vertical, 10)
             }
         }
+        .preferredColorScheme(.light)
         .presentationDetents([.large])
     }
 }
@@ -110,14 +95,11 @@ private struct Point: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            Image(systemName: icon)
-                .font(.title3)
-                .foregroundStyle(.tint)
-                .frame(width: 28)
+            CartoonBadge(symbol: icon, size: 36)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.headline)
-                Text(text).font(.subheadline).foregroundStyle(.secondary)
+                Text(title).font(Cartoon.display(19))
+                Text(text).font(Cartoon.finePrint).foregroundStyle(.secondary)
             }
         }
         .accessibilityElement(children: .combine)

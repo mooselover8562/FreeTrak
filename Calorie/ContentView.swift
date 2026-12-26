@@ -67,8 +67,7 @@ struct ContentView: View {
                 }
             }
             .environment(\.logDay, day)
-            // The screens inside sheets still use the original dark look.
-            .preferredColorScheme(.dark)
+            .preferredColorScheme(.light)
         }
         .fullScreenCover(isPresented: $showCamera, onDismiss: {
             if let image = capturedImage {
@@ -117,51 +116,31 @@ struct ContentView: View {
 
     private var calendarSheet: some View {
         NavigationStack {
-            ScrollView {
-                GoalCalendarView(selection: daySelection, today: today) { activeSheet = nil }
-                    .padding(.top, 8)
-            }
-            .navigationTitle("Calendar")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { activeSheet = nil }
-                }
-            }
+            GoalCalendarView(selection: daySelection, today: today) { activeSheet = nil }
         }
-        .presentationDetents([.fraction(0.65), .large])
     }
-
 }
 
-/// Round + button that sits beside the tab bar and opens the ways to add food.
+/// Round + button beside the tab bar. Opens the ways to add food, and turns into an X while they show.
 struct AddFoodButton: View {
-    @Binding var request: AddAction?
+    @Binding var isOpen: Bool
     let palette: CartoonTheme.Palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Menu {
-            Button("Recents and Favorites", systemImage: "clock.arrow.circlepath") { request = .recents }
-            Button("Search Foods", systemImage: "magnifyingglass") { request = .search }
-            Button("Quick Add Calories", systemImage: "bolt") { request = .quickAdd }
-            Button("Scan Barcode", systemImage: "barcode.viewfinder") { request = .scan }
-            Button("Describe a Meal", systemImage: "text.bubble") { request = .describe }
-            Divider()
-            Button("Choose from Library", systemImage: "photo.on.rectangle") { request = .library }
-            Button("Take Photo", systemImage: "camera") { request = .camera }
-                .disabled(!CameraPicker.isAvailable)
+        Button {
+            withAnimation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.3)) { isOpen.toggle() }
         } label: {
             Image(systemName: "plus")
                 .font(.system(size: 27, weight: .black))
                 .foregroundStyle(palette.buttonIcon)
+                .rotationEffect(.degrees(isOpen ? 45 : 0))
                 .frame(width: 60, height: 60)
                 .cartoonCard(fill: palette.button, radius: 30)
                 .contentShape(.circle)
         }
-        .menuOrder(.fixed)
-        .menuStyle(.button)
         .buttonStyle(.cartoonPress)
-        .accessibilityLabel("Add Food")
+        .accessibilityLabel(isOpen ? "Close Menu" : "Add Food")
     }
 }
 

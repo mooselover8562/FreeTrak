@@ -53,19 +53,20 @@ struct SourcesView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        Form {
+        CartoonForm(subtitle: "The fine print", title: "Sources", onClose: showsDoneButton ? { dismiss() } : nil) {
             Section {
                 ForEach(HealthSources.all) { source in
                     Link(destination: source.url) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(source.use)
-                                .font(.headline)
-                                .foregroundStyle(Color.primary)
+                                .font(Cartoon.display(18))
+                                .multilineTextAlignment(.leading)
                             Text(source.title)
-                                .font(.footnote)
-                                .foregroundStyle(Color.secondary)
+                                .font(Cartoon.finePrint)
+                                .multilineTextAlignment(.leading)
+                                .foregroundStyle(.secondary)
                             Label("Open source", systemImage: "arrow.up.right.square")
-                                .font(.footnote.weight(.semibold))
+                                .font(Cartoon.script(16, relativeTo: .footnote))
                         }
                         .padding(.vertical, 2)
                     }
@@ -77,15 +78,6 @@ struct SourcesView: View {
 
             Section {} footer: {
                 Text(Disclaimer.text)
-            }
-        }
-        .navigationTitle("Sources")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if showsDoneButton {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
             }
         }
     }

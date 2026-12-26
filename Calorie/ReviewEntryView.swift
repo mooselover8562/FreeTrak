@@ -21,7 +21,7 @@ struct EntryFormSections: View {
                 TextField("kcal", value: $draft.calories, format: .number)
                     .keyboardType(.numberPad)
                     .multilineTextAlignment(.trailing)
-                    .font(.title3.bold())
+                    .font(Cartoon.display(24))
             }
         } footer: {
             if let caloriesFooter { Text(caloriesFooter) }
@@ -48,26 +48,25 @@ struct ReviewEntryView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.logDay) private var logDay
     @State private var draft: DraftEntry
+    private let onClose: () -> Void
     private let onSaved: () -> Void
 
-    init(draft: DraftEntry, onSaved: @escaping () -> Void) {
+    init(draft: DraftEntry, onClose: @escaping () -> Void, onSaved: @escaping () -> Void) {
         _draft = State(initialValue: draft)
+        self.onClose = onClose
         self.onSaved = onSaved
     }
 
     var body: some View {
-        Form {
+        CartoonForm(subtitle: "Check the estimate", onClose: onClose) {
+            CartoonCount(calories: draft.calories, caption: "Calories, about")
+                .containerValue(\.isBareRow, true)
             EntryFormSections(draft: $draft,
                               caloriesFooter: "Estimates can be off. Adjust anything that looks wrong.")
         }
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Save") {
-                    context.insert(FoodEntry(draft, timestamp: .logTimestamp(for: logDay)))
-                    onSaved()
-                }
-                .disabled(draft.calories <= 0)
-            }
+        .cartoonAction("Add \(draft.calories.formatted()) calories", isDisabled: draft.calories <= 0) {
+            context.insert(FoodEntry(draft, timestamp: .logTimestamp(for: logDay)))
+            onSaved()
         }
     }
 }

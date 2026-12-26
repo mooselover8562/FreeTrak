@@ -11,7 +11,7 @@ enum DayGoalStatus {
     case none, under, hit, over
 
     /// Two colors only: blue when the goal was met, gray for everything else.
-    var fill: Color { self == .hit ? Theme.calories : Theme.hairline }
+    var fill: Color { self == .hit ? Cartoon.metBlue : Cartoon.missedGray }
 
     var description: String {
         switch self {
@@ -62,6 +62,8 @@ struct GoalCalendarView: View {
     @Binding var selection: Date
     let today: Date
     var onPick: () -> Void = {}
+    @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
+    @Environment(\.dismiss) private var dismiss
 
     private enum Scope: String, CaseIterable { case month = "Month", year = "Year" }
 
@@ -92,46 +94,46 @@ struct GoalCalendarView: View {
     }
 
     var body: some View {
-        VStack(spacing: 16) {
-            Picker("View", selection: $scope) {
-                ForEach(Scope.allCases, id: \.self) { Text($0.rawValue) }
-            }
-            .pickerStyle(.segmented)
-
-            HStack {
-                Text(scope == .month ? month.formatted(.dateTime.month(.wide).year())
-                                     : year.formatted(.dateTime.year()))
-                    .font(.title3.bold())
-                Spacer()
-                Button { shift(-1) } label: { Image(systemName: "chevron.left") }
-                    .accessibilityLabel(scope == .month ? "Previous Month" : "Previous Year")
-                Button { shift(1) } label: { Image(systemName: "chevron.right") }
-                    .accessibilityLabel(scope == .month ? "Next Month" : "Next Year")
-                    .disabled(atLatest)
-                    .padding(.leading, 20)
-            }
-            .font(.body.weight(.semibold))
-
-            switch scope {
-            case .month:
-                MonthGrid(month: month, today: today, selection: selection, rule: rule) { day in
-                    selection = day
-                    onPick()
+        let palette = CartoonTheme(index: themeIndex).palette
+        ScrollView {
+            VStack(spacing: 16) {
+                HStack(spacing: 4) {
+                    arrow("chevron.left", label: scope == .month ? "Previous Month" : "Previous Year", by: -1)
+                    CartoonTitle(text: scope == .month ? month.formatted(.dateTime.month(.wide)) : year.formatted(.dateTime.year()))
+                    arrow("chevron.right", label: scope == .month ? "Next Month" : "Next Year", by: 1)
+                        .disabled(atLatest)
+                        .opacity(atLatest ? 0.35 : 1)
                 }
-                .id(month)
-            case .year:
-                YearGrid(year: year, today: today, rule: rule) { tapped in
-                    month = tapped
-                    withAnimation(.snappy) { scope = .month }
-                }
-                .id(year)
-            }
 
-            Legend(metLabel: rule.metLabel)
+                SegmentedPicker(title: "View", selection: $scope, options: Scope.allCases.map { ($0, $0.rawValue) })
+
+                switch scope {
+                case .month:
+                    MonthGrid(month: month, today: today, selection: selection, rule: rule) { day in
+                        selection = day
+                        onPick()
+                    }
+                    .id(month)
+                case .year:
+                    YearGrid(year: year, today: today, rule: rule) { tapped in
+                        month = tapped
+                        withAnimation(.snappy) { scope = .month }
+                    }
+                    .id(year)
+                }
+
+                Legend(metLabel: rule.metLabel)
+                    .foregroundStyle(palette.header)
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 4)
+            .padding(.bottom, 32)
         }
-        .padding(.horizontal, 20)
-        .gesture(
+        .scrollIndicators(.hidden)
+        .cartoonScreen(scope == .month ? month.formatted(.dateTime.year()) : "Calendar", palette: palette, onClose: { dismiss() })
+        .simultaneousGesture(
             DragGesture(minimumDistance: 30).onEnded { value in
+                guard abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
                 if value.translation.width < -50, !atLatest { shift(1) }
                 if value.translation.width > 50 { shift(-1) }
             }
@@ -140,6 +142,12 @@ struct GoalCalendarView: View {
             // Keep month and year in step when switching views.
             if scope == .year, let start = calendar.dateInterval(of: .year, for: month)?.start { year = start }
         }
+    }
+
+    private func arrow(_ symbol: String, label: String, by amount: Int) -> some View {
+        Button { shift(amount) } label: { CartoonBadge(symbol: symbol, fill: Cartoon.cream, size: 44) }
+            .buttonStyle(.cartoonPress)
+            .accessibilityLabel(label)
     }
 
     private func shift(_ amount: Int) {
@@ -220,8 +228,7 @@ private struct MonthGrid: View {
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(Array(calendar.orderedVeryShortWeekdays.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .font(Cartoon.display(15, relativeTo: .caption))
                 }
                 ForEach(Array(cells.enumerated()), id: \.offset) { _, day in
                     if let day {
@@ -235,9 +242,12 @@ private struct MonthGrid: View {
             }
 
             Text(targetSummary(days: cells.compactMap { $0 }, today: today, firstLogged: totals.keys.min(), status: status))
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .font(Cartoon.display(18))
+                .kerning(0.3)
+                .frame(maxWidth: .infinity)
         }
+        .padding(16)
+        .cartoonCard(radius: 20)
     }
 }
 
@@ -252,32 +262,31 @@ private struct DayCell: View {
 
     var body: some View {
         Button(action: action) {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(isFuture ? Theme.hairline.opacity(0.4) : status.fill)
+            Circle()
+                .fill(isFuture ? .clear : status.fill)
                 .aspectRatio(1, contentMode: .fit)
                 .overlay {
-                    Text(day.formatted(.dateTime.day()))
-                        .font(.subheadline.weight(isToday ? .bold : .medium))
-                        .monospacedDigit()
-                        .foregroundStyle(textColor)
-                }
-                .overlay {
-                    if isSelected || isToday {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .strokeBorder(isSelected ? Color.white : Theme.calories, lineWidth: 2)
+                    if isFuture {
+                        Circle().strokeBorder(Cartoon.ink.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                    } else {
+                        // The chosen day gets a pale ring, and today a heavier outline.
+                        if isSelected { Circle().strokeBorder(Cartoon.white, lineWidth: 6) }
+                        Circle().strokeBorder(Cartoon.ink, lineWidth: isToday ? 4 : 2.5)
                     }
                 }
+                .overlay {
+                    Text(day.formatted(.dateTime.day()))
+                        .font(Cartoon.display(17))
+                        .minimumScaleFactor(0.6)
+                        .foregroundStyle(status == .hit ? Cartoon.white : Cartoon.ink.opacity(isFuture ? 0.45 : 1))
+                }
+                .contentShape(.circle)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.cartoonPress)
         .disabled(isFuture)
         .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).month(.wide).day()))
         .accessibilityValue(calories > 0 ? "\(calories) calories, \(status.description)" : status.description)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    private var textColor: Color {
-        if isFuture { return Color.secondary.opacity(0.5) }
-        return status == .hit ? .black : .secondary
     }
 }
 
@@ -312,15 +321,18 @@ private struct YearGrid: View {
                     Button { pickMonth(month) } label: {
                         MiniMonth(month: month, today: today, status: status)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.cartoonPress)
                     .disabled(month > today)
                 }
             }
 
             Text(targetSummary(days: allDays, today: today, firstLogged: totals.keys.min(), status: status))
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .font(Cartoon.display(18))
+                .kerning(0.3)
+                .frame(maxWidth: .infinity)
         }
+        .padding(16)
+        .cartoonCard(radius: 20)
     }
 }
 
@@ -340,12 +352,12 @@ private struct MiniMonth: View {
 
         VStack(alignment: .leading, spacing: 6) {
             Text(month.formatted(.dateTime.month(.abbreviated)))
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(isCurrent ? Theme.calories : .primary)
+                .font(Cartoon.display(16, relativeTo: .caption))
+                .underline(isCurrent)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 2) {
                 ForEach(Array(cells.enumerated()), id: \.offset) { _, day in
                     RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                        .fill(day.map { $0 > today ? Theme.hairline.opacity(0.4) : status($0).fill } ?? .clear)
+                        .fill(day.map { $0 > today ? Cartoon.ink.opacity(0.1) : status($0).fill } ?? .clear)
                         .aspectRatio(1, contentMode: .fit)
                 }
             }
@@ -368,16 +380,16 @@ private struct Legend: View {
             item(DayGoalStatus.hit.fill, metLabel)
             item(DayGoalStatus.none.fill, "Missed or no log")
         }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .font(Cartoon.display(16, relativeTo: .caption))
+        .frame(maxWidth: .infinity)
     }
 
     private func item(_ color: Color, _ label: String) -> some View {
         HStack(spacing: 6) {
-            RoundedRectangle(cornerRadius: 3, style: .continuous)
+            Circle()
                 .fill(color)
-                .frame(width: 12, height: 12)
+                .strokeBorder(Cartoon.ink, lineWidth: 2)
+                .frame(width: 16, height: 16)
             Text(label)
         }
     }

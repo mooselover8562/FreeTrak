@@ -21,16 +21,9 @@ struct PhotoLogView: View {
         NavigationStack {
             Group {
                 if let draft {
-                    ReviewEntryView(draft: draft) { dismiss() }
+                    ReviewEntryView(draft: draft, onClose: { dismiss() }) { dismiss() }
                 } else {
                     analyzeForm
-                }
-            }
-            .navigationTitle(draft == nil ? "Log Photo" : "Review")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
                 }
             }
         }
@@ -40,15 +33,19 @@ struct PhotoLogView: View {
     }
 
     private var analyzeForm: some View {
-        Form {
-            Section {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(height: 260)
-                    .clipped()
-                    .listRowInsets(EdgeInsets())
-            }
+        CartoonForm(subtitle: "Log a photo", title: "Looks tasty!", onClose: { dismiss() }) {
+            // Overlaid on a fixed frame so a wide photo can't stretch the screen.
+            Color.clear
+                .frame(height: 260)
+                .overlay { Image(uiImage: image).resizable().scaledToFill() }
+                .clipShape(.rect(cornerRadius: 4))
+                .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(Cartoon.ink, lineWidth: 3) }
+                .padding(12)
+                .cartoonCard(fill: Cartoon.white, radius: 8)
+                .rotationEffect(.degrees(-1.5))
+                .accessibilityElement()
+                .accessibilityLabel("Your meal photo")
+                .containerValue(\.isBareRow, true)
 
             Section {
                 TextField("e.g. 2 eggs cooked in butter, large portion", text: $hint, axis: .vertical)
@@ -62,24 +59,8 @@ struct PhotoLogView: View {
             if let failure {
                 AIErrorSection(error: failure) { showSettings = true }
             }
-
-            Section {
-                Button(action: analyze) {
-                    HStack {
-                        Spacer()
-                        if isAnalyzing {
-                            ProgressView()
-                            Text("Analyzing…").padding(.leading, 6)
-                        } else {
-                            Label("Analyze Meal", systemImage: "sparkles")
-                        }
-                        Spacer()
-                    }
-                    .font(.headline)
-                }
-                .disabled(isAnalyzing)
-            }
         }
+        .cartoonAction(isAnalyzing ? "Estimating…" : "Estimate calories", isBusy: isAnalyzing, action: analyze)
     }
 
     private func analyze() {

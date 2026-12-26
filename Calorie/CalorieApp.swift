@@ -15,9 +15,16 @@ struct CalorieApp: App {
     @AppStorage(ProfileKey.hasCompletedOnboarding) private var hasCompletedOnboarding = false
     @State private var tab = AppTab.today
     @State private var addRequest: AddAction?
+    @State private var isAddMenuOpen = false
 
     @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
     @Environment(\.scenePhase) private var scenePhase
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private func closeAddMenu() {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { isAddMenuOpen = false }
+    }
 
     private var theme: CartoonTheme { CartoonTheme(index: themeIndex) }
 
@@ -42,11 +49,31 @@ struct CalorieApp: App {
                                 .toolbarVisibility(.hidden, for: .tabBar)
                         }
                     }
+                    .accessibilityHidden(isAddMenuOpen)
                     .overlay {
                         GeometryReader { geometry in
-                            CartoonTabBar(tab: $tab, addRequest: $addRequest, palette: theme.palette)
+                            let barPadding = CartoonTabBar.bottomPadding - geometry.safeAreaInsets.bottom
+                            if isAddMenuOpen {
+                                // Catches taps outside the menu.
+                                Cartoon.ink.opacity(0.18)
+                                    .ignoresSafeArea()
+                                    .onTapGesture(perform: closeAddMenu)
+                                    .accessibilityHidden(true)
+                                    .transition(.opacity)
+                                AddFoodMenu(palette: theme.palette) { action in
+                                    closeAddMenu()
+                                    addRequest = action
+                                } onClose: {
+                                    closeAddMenu()
+                                }
+                                .transition(reduceMotion ? .opacity : .scale(scale: 0.1, anchor: .bottomTrailing).combined(with: .opacity))
+                                .padding(.trailing, 22)
+                                .padding(.bottom, barPadding + CartoonTabBar.height + 14)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                            }
+                            CartoonTabBar(tab: $tab, isAddMenuOpen: $isAddMenuOpen, palette: theme.palette)
                                 // Measured from the bottom edge of the screen, not from the home indicator.
-                                .padding(.bottom, CartoonTabBar.bottomPadding - geometry.safeAreaInsets.bottom)
+                                .padding(.bottom, barPadding)
                                 .frame(maxHeight: .infinity, alignment: .bottom)
                         }
                         .ignoresSafeArea(.keyboard)

@@ -29,6 +29,7 @@ struct RecentFoodsView: View {
     @Query(sort: \SavedFood.name) private var favorites: [SavedFood]
     @Query private var history: [FoodEntry]
 
+    @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
     @State private var search = ""
     @State private var addedCounts: [String: Int] = [:]
     @State private var addTrigger = 0
@@ -62,59 +63,42 @@ struct RecentFoodsView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            CartoonForm(subtitle: "Recents and favorites", title: "The usual?", onClose: { dismiss() }) {
+                CartoonSearchField(prompt: "Search", text: $search)
+                    .containerValue(\.isBareRow, true)
+
                 if favoriteTemplates.isEmpty && recentTemplates.isEmpty {
-                    ContentUnavailableView(
-                        search.isEmpty ? "Nothing Here Yet" : "No Matches",
-                        systemImage: search.isEmpty ? "clock" : "magnifyingglass",
-                        description: Text(search.isEmpty
-                                           ? "Foods you log show up here so you can add them again with one tap."
-                                           : "No favorites or recent foods match “\(search)”."))
+                    CartoonNotice(symbol: search.isEmpty ? "clock.fill" : "magnifyingglass",
+                                  title: search.isEmpty ? "Nothing here yet" : "No matches",
+                                  text: search.isEmpty
+                                      ? "Foods you log show up here so you can add them again with one tap."
+                                      : "No favorites or recent foods match “\(search)”.")
                 }
 
                 if !favoriteTemplates.isEmpty {
                     Section("Favorites") {
                         ForEach(favoriteTemplates, id: \.key) { template in
-                            row(template)
-                                .swipeActions {
-                                    Button("Unfavorite", systemImage: "star.slash") {
-                                        Favorites.toggle(template, in: favorites, context: context)
-                                    }
-                                    .tint(Theme.muted)
-                                }
+                            row(template, isFavorite: true)
                         }
                     }
                 }
 
                 if !recentTemplates.isEmpty {
-                    Section("Recent") {
+                    Section("Lately") {
                         ForEach(recentTemplates, id: \.key) { template in
-                            row(template)
-                                .swipeActions(edge: .leading) {
-                                    Button("Favorite", systemImage: "star.fill") {
-                                        Favorites.toggle(template, in: favorites, context: context)
-                                    }
-                                    .tint(Theme.calories)
-                                }
+                            row(template, isFavorite: false)
                         }
                     }
-                }
-            }
-            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
-            .navigationTitle("Recents")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
                 }
             }
             .safeAreaInset(edge: .bottom) {
                 if !Calendar.current.isDateInToday(logDay) {
                     Text("Adding to \(logDay.dayTitle)")
-                        .font(.footnote.weight(.medium))
+                        .font(Cartoon.display(16))
+                        .foregroundStyle(Cartoon.ink)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
-                        .glassEffect()
+                        .cartoonCard(radius: 18)
                         .padding(.bottom, 8)
                 }
             }
@@ -122,33 +106,38 @@ struct RecentFoodsView: View {
         }
     }
 
-    private func row(_ template: FoodTemplate) -> some View {
-        Button { add(template) } label: {
-            HStack(spacing: 12) {
-                Image(systemName: template.source.symbol)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 24)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(template.name)
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                    Text(template.detail)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-                Spacer()
-                if let count = addedCounts[template.key] {
-                    Label(count > 1 ? "×\(count)" : "Added", systemImage: "checkmark.circle.fill")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(Theme.protein)
-                        .labelStyle(.titleAndIcon)
-                } else {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(.tint)
-                }
+    private func row(_ template: FoodTemplate, isFavorite: Bool) -> some View {
+        let palette = CartoonTheme(index: themeIndex).palette
+        let count = addedCounts[template.key] ?? 0
+        return HStack(spacing: 4) {
+            Button { Favorites.toggle(template, in: favorites, context: context) } label: {
+                Image(systemName: isFavorite ? "star.fill" : "star")
+                    .font(.system(size: 18, weight: .bold))
+                    .frame(width: 36, height: 44)
+                    .contentShape(.rect)
             }
+            .buttonStyle(.cartoonPress)
+            .accessibilityLabel(isFavorite ? "Remove \(template.name) from favorites" : "Add \(template.name) to favorites")
+
+            Button { add(template) } label: {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(template.name).kerning(0.3).lineLimit(2).multilineTextAlignment(.leading)
+                        Text(template.detail).font(Cartoon.finePrint).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 4)
+                    if count > 1 { Text("×\(count)").font(Cartoon.display(17)) }
+                    CartoonBadge(symbol: count > 0 ? "checkmark" : "plus", fill: count > 0 ? palette.tab : palette.button,
+                                 tint: count > 0 ? Cartoon.ink : palette.buttonIcon)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.cartoonPress)
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel("Add \(template.name), \(template.detail)")
+            .accessibilityValue(count > 0 ? "Added \(count)" : "")
+            .accessibilityAction { add(template) }
         }
     }
 

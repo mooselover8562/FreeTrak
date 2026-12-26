@@ -371,7 +371,7 @@ struct CartoonTabBar: View {
     static let bottomPadding: CGFloat = 26
 
     @Binding var tab: AppTab
-    @Binding var addRequest: AddAction?
+    @Binding var isAddMenuOpen: Bool
     let palette: CartoonTheme.Palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var highlight
@@ -388,7 +388,7 @@ struct CartoonTabBar: View {
             .accessibilityAddTraits(.isTabBar)
             Spacer()
             if tab == .today {
-                AddFoodButton(request: $addRequest, palette: palette)
+                AddFoodButton(isOpen: $isAddMenuOpen, palette: palette)
                     .transition(.scale.combined(with: .opacity))
             }
         }
@@ -399,7 +399,10 @@ struct CartoonTabBar: View {
 
     private func item(_ title: String, symbol: String, value: AppTab) -> some View {
         Button {
-            withAnimation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.25)) { tab = value }
+            withAnimation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.25)) {
+                tab = value
+                isAddMenuOpen = false
+            }
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: symbol).font(.system(size: 16, weight: .black))

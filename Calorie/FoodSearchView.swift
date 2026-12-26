@@ -32,7 +32,17 @@ struct FoodSearchView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            // The title makes way for results once there's something to look for.
+            CartoonForm(subtitle: trimmedQuery.isEmpty ? "Add food" : "Search foods",
+                        title: trimmedQuery.isEmpty ? "Search foods" : nil, onClose: { dismiss() }) {
+                VStack(spacing: 12) {
+                    CartoonSearchField(prompt: scope == .basics ? "Banana, scrambled eggs…" : "Cheerios, Clif Bar…", text: $query)
+                        .focused($searchFocused)
+                        .onSubmit { if scope == .brands { searchBrands() } }
+                    SegmentedPicker(title: "Search in", selection: $scope, options: [(.basics, "Basics"), (.brands, "Brands")])
+                }
+                .containerValue(\.isBareRow, true)
+
                 if trimmedQuery.isEmpty {
                     prompt
                 } else {
@@ -42,30 +52,8 @@ struct FoodSearchView: View {
                     }
                 }
             }
-            .contentMargins(.top, 8, for: .scrollContent)
-            .safeAreaInset(edge: .top) {
-                Picker("Search in", selection: $scope) {
-                    Text("Basics").tag(Scope.basics)
-                    Text("Brands").tag(Scope.brands)
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-                .padding(.vertical, 6)
-            }
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
-                        prompt: scope == .basics ? "Banana, scrambled eggs, rice…" : "Cheerios, Clif Bar…")
-            .searchFocused($searchFocused)
-            .autocorrectionDisabled()
-            .onSubmit(of: .search) { if scope == .brands { searchBrands() } }
-            .navigationTitle("Search Foods")
-            .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: FoodItem.self) { food in
                 FoodAmountView(food: food) { dismiss() }
-            }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
             }
             .onAppear { if query.isEmpty { searchFocused = true } }
             .onDisappear { brandTask?.cancel() }
@@ -78,21 +66,18 @@ struct FoodSearchView: View {
     // MARK: Results
 
     private var prompt: some View {
-        ContentUnavailableView {
-            Label(scope == .basics ? "Search Basic Foods" : "Search Brands", systemImage: "magnifyingglass")
-        } description: {
-            Text(scope == .basics
-                 ? "Fruit, meat, drinks and common dishes. Works offline."
-                 : "Packaged foods by name or brand. Your search is sent to Open Food Facts.")
-        }
-        .listRowBackground(Color.clear)
+        CartoonNotice(symbol: scope == .basics ? "carrot.fill" : "cart.fill",
+                      title: scope == .basics ? "Everyday foods" : "Packaged foods",
+                      text: scope == .basics
+                          ? "Fruit, meat, drinks and common dishes. Works offline."
+                          : "Search by name or brand. Your search is sent to Open Food Facts.")
     }
 
     @ViewBuilder
     private var basicsResults: some View {
         if basicsFailed {
-            ContentUnavailableView("Food List Unavailable", systemImage: "exclamationmark.triangle",
-                                   description: Text("The built-in food list couldn't be opened. Try Brands instead."))
+            CartoonNotice(symbol: "exclamationmark.triangle.fill", title: "Food list unavailable",
+                          text: "The built-in food list couldn't be opened. Try Brands instead.")
         } else if !basics.isEmpty {
             Section {
                 ForEach(basics) { FoodRow(food: $0) }
@@ -100,13 +85,8 @@ struct FoodSearchView: View {
                 Text("From USDA FoodData Central.")
             }
         } else if basicsQuery == trimmedQuery {
-            ContentUnavailableView {
-                Label("No Matches", systemImage: "magnifyingglass")
-            } description: {
-                Text("No basic foods match “\(trimmedQuery)”.")
-            } actions: {
-                Button("Search Brands") { scope = .brands }
-            }
+            CartoonNotice(symbol: "magnifyingglass", title: "No matches",
+                          text: "No basic foods match “\(trimmedQuery)”.", actionTitle: "Search brands") { scope = .brands }
         }
     }
 
@@ -121,10 +101,10 @@ struct FoodSearchView: View {
                 ProgressView("Searching brands…")
                 Spacer()
             }
-            .listRowBackground(Color.clear)
+            .padding(.vertical, 14)
         case .results(let foods) where foods.isEmpty:
-            ContentUnavailableView("No Matches", systemImage: "magnifyingglass",
-                                   description: Text("No packaged foods with nutrition data match “\(trimmedQuery)”. Try fewer words, or scan the barcode."))
+            CartoonNotice(symbol: "magnifyingglass", title: "No matches",
+                          text: "No packaged foods with nutrition data match “\(trimmedQuery)”. Try fewer words, or scan the barcode.")
         case .results(let foods):
             Section {
                 ForEach(foods) { FoodRow(food: $0) }
@@ -132,13 +112,8 @@ struct FoodSearchView: View {
                 Text("From Open Food Facts. Entries are added by the public, so check them against the package.")
             }
         case .failed(let message):
-            ContentUnavailableView {
-                Label("Search Failed", systemImage: "wifi.exclamationmark")
-            } description: {
-                Text(message)
-            } actions: {
-                Button("Try Again", action: searchBrands)
-            }
+            CartoonNotice(symbol: "wifi.exclamationmark", title: "Search failed", text: message,
+                          actionTitle: "Try again", action: searchBrands)
         }
     }
 
@@ -191,20 +166,25 @@ private struct FoodRow: View {
 
     private var detail: String {
         let portion = food.portions.first
-        let calories = food.calories(grams: portion?.grams ?? 100)
-        return [food.brand, "\(calories) kcal", portion?.name ?? "100 g"]
+        return [food.brand, portion?.name ?? "100 g"]
             .compactMap { $0 }
             .joined(separator: " · ")
     }
 
     var body: some View {
         NavigationLink(value: food) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(food.name).lineLimit(2)
-                Text(detail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(food.name).kerning(0.3).lineLimit(2)
+                    Text(detail).font(Cartoon.finePrint).foregroundStyle(.secondary).lineLimit(2)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 4)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(food.calories(grams: food.portions.first?.grams ?? 100).formatted()).font(Cartoon.display(20))
+                    Text("kcal").font(Cartoon.script(15))
+                }
+                .fixedSize()
             }
         }
     }
@@ -237,31 +217,30 @@ private struct FoodAmountView: View {
 
     var body: some View {
         let draft = food.draft(grams: grams)
-        Form {
+        CartoonForm(subtitle: "Add food") {
+            CartoonCount(calories: draft.calories)
+                .containerValue(\.isBareRow, true)
+
             Section {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(food.name).font(.headline)
+                    Text(food.name).font(Cartoon.display(21)).kerning(0.4)
                     if let brand = food.brand {
-                        Text(brand).font(.subheadline).foregroundStyle(.secondary)
+                        Text(brand).font(Cartoon.script(16))
                     }
                 }
             }
 
             Section("Amount") {
                 if !food.portions.isEmpty {
-                    Picker("Portion", selection: $portion) {
-                        ForEach(food.portions, id: \.self) { option in
-                            Text("\(option.name) (\(gramText(option.grams)))").tag(Optional(option))
-                        }
-                        Text("Grams").tag(FoodItem.Portion?.none)
+                    MenuPickerRow(title: "Portion", selection: $portion, options: food.portions.map(Optional.some) + [nil]) { option in
+                        option.map { "\($0.name) (\(gramText($0.grams)))" } ?? "Grams"
                     }
-                    .pickerStyle(.navigationLink)
                 }
                 LabeledContent(portion == nil ? "Grams" : "How many") {
                     TextField("Amount", value: $amount, format: .number)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
-                        .font(.title3.bold())
+                        .font(Cartoon.display(24))
                         .focused($amountFocused)
                 }
                 if portion != nil {
@@ -272,21 +251,19 @@ private struct FoodAmountView: View {
                                 amount = count
                             }
                             .accessibilityLabel(count == 0.5 ? "Half" : "\(Int(count))")
-                            .buttonStyle(.bordered)
+                            .buttonStyle(CartoonChipStyle(isSelected: amount == count))
+                            .frame(maxWidth: .infinity)
                         }
                     }
                 }
             }
 
             Section("Nutrition") {
-                LabeledContent("Calories", value: "\(draft.calories) kcal")
                 LabeledContent("Protein", value: draft.protein.formatted(.number.precision(.fractionLength(0))) + " g")
                 LabeledContent("Carbs", value: draft.carbs.formatted(.number.precision(.fractionLength(0))) + " g")
                 LabeledContent("Fat", value: draft.fat.formatted(.number.precision(.fractionLength(0))) + " g")
             }
         }
-        .navigationTitle("Add Food")
-        .navigationBarTitleDisplayMode(.inline)
         // Switching to grams keeps the same weight; picking a portion starts at one of it.
         .onChange(of: portion) { old, new in
             if new == nil {
@@ -295,14 +272,9 @@ private struct FoodAmountView: View {
                 amount = 1
             }
         }
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Save") {
-                    context.insert(FoodEntry(draft, timestamp: .logTimestamp(for: logDay)))
-                    onSaved()
-                }
-                .disabled(grams <= 0)
-            }
+        .cartoonAction("Add \(draft.calories.formatted()) calories", isDisabled: grams <= 0) {
+            context.insert(FoodEntry(draft, timestamp: .logTimestamp(for: logDay)))
+            onSaved()
         }
     }
 }

@@ -24,76 +24,61 @@ struct BarcodeFlowView: View {
     @State private var grams: Double = 100
 
     var body: some View {
-        NavigationStack {
-            content
-                .navigationTitle("Scan Barcode")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { dismiss() }
-                    }
-                    if case .found(let product) = phase {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Save") {
-                                context.insert(FoodEntry(product.draft(grams: grams), timestamp: .logTimestamp(for: logDay)))
-                                dismiss()
-                            }
-                            .disabled(grams <= 0)
-                        }
-                    }
-                }
-        }
+        NavigationStack { content }
     }
 
     @ViewBuilder
     private var content: some View {
-        switch phase {
-        case .scanning:
-            if BarcodeScanner.isAvailable {
-                BarcodeScanner { code in lookup(code) }
-                    .ignoresSafeArea(edges: .bottom)
-            } else {
-                ContentUnavailableView("Scanner Unavailable", systemImage: "barcode.viewfinder",
-                                       description: Text("Barcode scanning needs a real iPhone with camera access enabled in Settings."))
-            }
-        case .loading:
-            ProgressView("Looking up product…")
-        case .found(let product):
+        if case .found(let product) = phase {
             productForm(product)
-        case .notFound(let code):
-            ContentUnavailableView {
-                Label("Product Not Found", systemImage: "questionmark.circle")
-            } description: {
-                Text("No nutrition data for \(code). Try a photo of the nutrition label, or use Quick Log.")
-            } actions: {
-                Button("Scan Again") { phase = .scanning }
-            }
-        case .failed(let message):
-            ContentUnavailableView {
-                Label("Lookup Failed", systemImage: "wifi.exclamationmark")
-            } description: {
-                Text(message)
-            } actions: {
-                Button("Scan Again") { phase = .scanning }
+        } else {
+            CartoonForm(subtitle: "Scan a barcode", title: "Line it up!", onClose: { dismiss() }) {
+                switch phase {
+                case .scanning where BarcodeScanner.isAvailable:
+                    BarcodeScanner { code in lookup(code) }
+                        .frame(height: 380)
+                        .clipShape(.rect(cornerRadius: 20))
+                        .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(Cartoon.ink, lineWidth: 4) }
+                        .containerValue(\.isBareRow, true)
+                    Text("Hold the barcode inside the frame. It scans by itself.")
+                        .font(Cartoon.script(18))
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                case .scanning, .found:
+                    CartoonNotice(symbol: "barcode.viewfinder", title: "Scanner unavailable",
+                                  text: "Barcode scanning needs a real iPhone with camera access enabled in Settings.")
+                case .loading:
+                    ProgressView("Looking up product…").frame(maxWidth: .infinity).padding(.vertical, 20)
+                case .notFound(let code):
+                    CartoonNotice(symbol: "questionmark.circle.fill", title: "Product not found",
+                                  text: "No nutrition data for \(code). Try a photo of the nutrition label, or use Quick add.",
+                                  actionTitle: "Scan again") { phase = .scanning }
+                case .failed(let message):
+                    CartoonNotice(symbol: "wifi.exclamationmark", title: "Lookup failed", text: message,
+                                  actionTitle: "Scan again") { phase = .scanning }
+                }
             }
         }
     }
 
     private func productForm(_ product: ScannedProduct) -> some View {
         let draft = product.draft(grams: grams)
-        return Form {
+        return CartoonForm(subtitle: "Scan a barcode", onClose: { dismiss() }) {
+            CartoonCount(calories: draft.calories)
+                .containerValue(\.isBareRow, true)
+
             Section {
-                Text(product.name).font(.headline)
+                Text(product.name).font(Cartoon.display(21)).kerning(0.4)
                 if let serving = product.servingSizeText {
                     LabeledContent("Serving size", value: serving)
                 }
             }
 
             Section("Amount") {
-                HStack {
+                LabeledContent("Grams") {
                     TextField("Grams", value: $grams, format: .number)
                         .keyboardType(.decimalPad)
-                    Text("g").foregroundStyle(.secondary)
+                        .font(Cartoon.display(24))
                 }
                 if let serving = product.servingGrams {
                     HStack {
@@ -101,18 +86,24 @@ struct BarcodeFlowView: View {
                             Button(count == 0.5 ? "½ serving" : "\(Int(count)) serving\(count > 1 ? "s" : "")") {
                                 grams = serving * count
                             }
-                            .buttonStyle(.bordered)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .buttonStyle(CartoonChipStyle(isSelected: grams == serving * count))
+                            .frame(maxWidth: .infinity)
                         }
                     }
                 }
             }
 
             Section("Nutrition") {
-                LabeledContent("Calories", value: "\(draft.calories) kcal")
                 LabeledContent("Protein", value: draft.protein.formatted(.number.precision(.fractionLength(0))) + " g")
                 LabeledContent("Carbs", value: draft.carbs.formatted(.number.precision(.fractionLength(0))) + " g")
                 LabeledContent("Fat", value: draft.fat.formatted(.number.precision(.fractionLength(0))) + " g")
             }
+        }
+        .cartoonAction("Add \(draft.calories.formatted()) calories", isDisabled: grams <= 0) {
+            context.insert(FoodEntry(product.draft(grams: grams), timestamp: .logTimestamp(for: logDay)))
+            dismiss()
         }
     }
 

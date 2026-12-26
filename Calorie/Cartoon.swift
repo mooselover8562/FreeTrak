@@ -63,6 +63,10 @@ enum Cartoon {
     static let cream = Color(hex: 0xF6E7C4)
     static let white = Color(hex: 0xFFF9E8)
     static let red = Color(hex: 0xC43D2B)
+    static let green = Color(hex: 0x3E7F4F)
+    /// Calendar days: goal met, and everything else.
+    static let metBlue = Color(hex: 0x2F6DB5)
+    static let missedGray = Color(hex: 0xB3A897)
     static let mustard = Color(hex: 0xE3A535)
 
     /// Chunky lettering for labels and buttons.
@@ -231,6 +235,7 @@ struct InkNumber: View {
     let text: String
     let color: Color
     var size: CGFloat = 112
+    var outline: CGFloat = 9
 
     var body: some View {
         Canvas { context, canvas in
@@ -242,7 +247,7 @@ struct InkNumber: View {
                 .concatenating(CGAffineTransform(scaleX: scale, y: scale))
                 .concatenating(CGAffineTransform(translationX: canvas.width / 2 - 2, y: canvas.height / 2 - 3))
             let shape = glyphs.applying(place).wobbled()
-            let outline = StrokeStyle(lineWidth: 9, lineJoin: .round)
+            let outline = StrokeStyle(lineWidth: outline, lineJoin: .round)
             let shadow = shape.offsetBy(dx: 4, dy: 6)
             context.stroke(shadow, with: .color(Cartoon.ink), style: outline)
             context.fill(shadow, with: .color(Cartoon.ink))

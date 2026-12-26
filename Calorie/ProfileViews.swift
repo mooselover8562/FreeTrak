@@ -15,10 +15,7 @@ struct ProfileFields: View {
 
     var body: some View {
         Section {
-            Picker("Sex", selection: profile.$sexRaw) {
-                ForEach(Sex.allCases) { Text($0.label).tag($0.rawValue) }
-            }
-            .pickerStyle(.segmented)
+            SegmentedPicker(title: "Sex", selection: profile.$sexRaw, options: Sex.allCases.map { ($0.rawValue, $0.label) })
         } header: {
             Text("Sex")
         } footer: {
@@ -26,24 +23,14 @@ struct ProfileFields: View {
         }
 
         Section("Body") {
-            Picker("Units", selection: profile.$usesMetric) {
-                Text("Metric").tag(true)
-                Text("Imperial").tag(false)
-            }
-            .pickerStyle(.segmented)
+            SegmentedPicker(title: "Units", selection: profile.$usesMetric, options: [(true, "Metric"), (false, "Imperial")])
 
-            Picker("Age", selection: profile.$age) {
-                ForEach(13...100, id: \.self) { Text("\($0)").tag($0) }
-            }
+            MenuPickerRow(title: "Age", selection: profile.$age, options: Array(13...100)) { "\($0)" }
 
             if profile.usesMetric {
-                Picker("Height", selection: heightCentimeters) {
-                    ForEach(120...230, id: \.self) { Text("\($0) cm").tag($0) }
-                }
+                MenuPickerRow(title: "Height", selection: heightCentimeters, options: Array(120...230)) { "\($0) cm" }
             } else {
-                Picker("Height", selection: heightInches) {
-                    ForEach(48...90, id: \.self) { Text("\($0 / 12)′ \($0 % 12)″").tag($0) }
-                }
+                MenuPickerRow(title: "Height", selection: heightInches, options: Array(48...90)) { "\($0 / 12)′ \($0 % 12)″" }
             }
 
             LabeledContent("Weight") {
@@ -79,22 +66,20 @@ struct ProfileFields: View {
 
 /// Lose, maintain or gain, and how fast.
 struct WeightGoalFields: View {
+    @Environment(\.isCartoon) private var isCartoon
     private var profile = StoredProfile()
 
     private var rates: [WeeklyRate] { profile.goal.rates(metric: profile.usesMetric) }
 
     var body: some View {
         Section("I want to") {
-            Picker("Goal", selection: profile.$goalRaw) {
-                ForEach(WeightGoal.allCases) { Text($0.title).tag($0.rawValue) }
-            }
-            .pickerStyle(.segmented)
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
+            SegmentedPicker(title: "Goal", selection: profile.$goalRaw, options: WeightGoal.allCases.map { ($0.rawValue, $0.title) })
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+                .onAppear(perform: snapRate)
+                .onChange(of: profile.goalRaw) { snapRate() }
+                .onChange(of: profile.usesMetric) { snapRate() }
         }
-        .onAppear(perform: snapRate)
-        .onChange(of: profile.goalRaw) { snapRate() }
-        .onChange(of: profile.usesMetric) { snapRate() }
 
         if profile.goal != .maintain {
             Section {
@@ -105,7 +90,7 @@ struct WeightGoalFields: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(rate.label).foregroundStyle(Color.primary)
-                                Text(rate.note).font(.footnote).foregroundStyle(Color.secondary)
+                                Text(rate.note).font(isCartoon ? Cartoon.finePrint : .footnote).foregroundStyle(Color.secondary)
                             }
                             Spacer()
                             if isSelected(rate) {
@@ -151,6 +136,7 @@ struct WeightGoalFields: View {
 
 /// How active the user is day to day.
 struct ActivityFields: View {
+    @Environment(\.isCartoon) private var isCartoon
     private var profile = StoredProfile()
 
     var body: some View {
@@ -162,7 +148,7 @@ struct ActivityFields: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(level.title).foregroundStyle(Color.primary)
-                            Text(level.detail).font(.footnote).foregroundStyle(Color.secondary)
+                            Text(level.detail).font(isCartoon ? Cartoon.finePrint : .footnote).foregroundStyle(Color.secondary)
                         }
                         Spacer()
                         if level == profile.activity {
@@ -220,19 +206,14 @@ struct GoalCalculatorView: View {
     private var profile = StoredProfile()
 
     var body: some View {
-        Form {
+        CartoonForm(subtitle: "Daily goal", title: "Work it out") {
             ProfileFields()
             ActivityGoalFields()
             PlanBreakdownSection(plan: profile.plan)
-            Section {
-                Button("Use \(profile.plan.target) kcal per Day") {
-                    calorieGoal = profile.plan.target
-                    dismiss()
-                }
-                .disabled(!profile.isValid)
-            }
         }
-        .navigationTitle("Calculate Goal")
-        .navigationBarTitleDisplayMode(.inline)
+        .cartoonAction("Use \(profile.plan.target.formatted()) a day", isDisabled: !profile.isValid) {
+            calorieGoal = profile.plan.target
+            dismiss()
+        }
     }
 }

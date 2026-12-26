@@ -24,16 +24,9 @@ struct TextLogView: View {
         NavigationStack {
             Group {
                 if let draft {
-                    ReviewEntryView(draft: draft) { dismiss() }
+                    ReviewEntryView(draft: draft, onClose: { dismiss() }) { dismiss() }
                 } else {
                     describeForm
-                }
-            }
-            .navigationTitle(draft == nil ? "Describe Meal" : "Review")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
                 }
             }
         }
@@ -43,14 +36,15 @@ struct TextLogView: View {
     }
 
     private var describeForm: some View {
-        Form {
+        CartoonForm(subtitle: "Describe a meal", title: "What did you eat?", onClose: { dismiss() }) {
             Section {
                 TextField("e.g. 2 scrambled eggs, a slice of sourdough with butter, and an oat milk latte",
                           text: $description, axis: .vertical)
+                    .font(Cartoon.script(21))
+                    .lineSpacing(5)
                     .lineLimit(4...10)
+                    .padding(.vertical, 6)
                     .focused($focused)
-            } header: {
-                Text("What did you eat?")
             } footer: {
                 Text("Include amounts and how it was cooked for a better estimate. Restaurant and brand names help too.")
             }
@@ -58,24 +52,9 @@ struct TextLogView: View {
             if let failure {
                 AIErrorSection(error: failure) { showSettings = true }
             }
-
-            Section {
-                Button(action: analyze) {
-                    HStack {
-                        Spacer()
-                        if isAnalyzing {
-                            ProgressView()
-                            Text("Estimating…").padding(.leading, 6)
-                        } else {
-                            Label("Estimate Calories", systemImage: "sparkles")
-                        }
-                        Spacer()
-                    }
-                    .font(.headline)
-                }
-                .disabled(!canAnalyze)
-            }
         }
+        .cartoonAction(isAnalyzing ? "Estimating…" : "Estimate calories", isBusy: isAnalyzing, isDisabled: !canAnalyze,
+                       action: analyze)
         .onAppear { focused = true }
     }
 

@@ -28,7 +28,9 @@ struct EditEntryView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            CartoonForm(subtitle: "Edit meal", onClose: { dismiss() }) {
+                CartoonCount(calories: draft.calories)
+                    .containerValue(\.isBareRow, true)
                 EntryFormSections(draft: $draft)
 
                 Section {
@@ -36,20 +38,10 @@ struct EditEntryView: View {
                 }
 
                 Section {
-                    Button("Delete Entry", role: .destructive) { confirmDelete = true }
-                        .frame(maxWidth: .infinity)
+                    Button("Delete meal", role: .destructive) { confirmDelete = true }
                 }
             }
-            .navigationTitle("Edit Entry")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save).disabled(!isValid)
-                }
-            }
+            .cartoonAction("Save", isDisabled: !isValid, action: save)
             .confirmationDialog("Delete this entry?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {
                     context.delete(entry)
