@@ -18,6 +18,7 @@ enum Favorites {
         } else {
             matches.forEach(context.delete)
         }
+        Haptics.toggled()
     }
 }
 

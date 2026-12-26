@@ -129,6 +129,7 @@ struct AddFoodButton: View {
 
     var body: some View {
         Button {
+            Haptics.firm()
             withAnimation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.3)) { isOpen.toggle() }
         } label: {
             Image(systemName: "plus")

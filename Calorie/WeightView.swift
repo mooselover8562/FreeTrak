@@ -213,7 +213,10 @@ struct WeightView: View {
     // MARK: - History
 
     private func historyRow(_ entry: WeightEntry, previous: WeightEntry?) -> some View {
-        Button { logDate = LogDate(id: entry.date) } label: {
+        Button {
+            Haptics.light()
+            logDate = LogDate(id: entry.date)
+        } label: {
             HStack {
                 Text(entry.date, format: .dateTime.weekday(.abbreviated).month().day())
                 Spacer()
@@ -229,7 +232,10 @@ struct WeightView: View {
         }
         .buttonStyle(CartoonRowStyle(showsChevron: true))
         .contextMenu {
-            Button("Delete", systemImage: "trash", role: .destructive) { context.delete(entry) }
+            Button("Delete", systemImage: "trash", role: .destructive) {
+                context.delete(entry)
+                Haptics.removed()
+            }
         }
     }
 }

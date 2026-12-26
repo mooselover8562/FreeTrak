@@ -14,6 +14,7 @@ enum AppTab { case today, weight }
 struct CalorieApp: App {
     @AppStorage(ProfileKey.hasCompletedOnboarding) private var hasCompletedOnboarding = false
     @State private var tab = AppTab.today
+    @State private var pagerPosition = PagerPosition()
     @State private var addRequest: AddAction?
     @State private var isAddMenuOpen = false
 
@@ -38,18 +39,14 @@ struct CalorieApp: App {
         WindowGroup {
             Group {
                 if hasCompletedOnboarding {
-                    TabView(selection: $tab) {
-                        Tab("Today", systemImage: "flame.fill", value: AppTab.today) {
-                            ContentView(addRequest: $addRequest, theme: theme)
-                                .toolbarVisibility(.hidden, for: .tabBar)
-                        }
-                        Tab("Weight", systemImage: "scalemass.fill", value: AppTab.weight) {
-                            WeightView()
-                                .contentMargins(.bottom, CartoonTabBar.height + 18, for: .scrollContent)
-                                .toolbarVisibility(.hidden, for: .tabBar)
-                        }
+                    TabPager(tab: $tab, position: pagerPosition) {
+                        ContentView(addRequest: $addRequest, theme: theme)
+                    } weight: {
+                        WeightView()
+                            .contentMargins(.bottom, CartoonTabBar.height + 18, for: .scrollContent)
                     }
                     .accessibilityHidden(isAddMenuOpen)
+                    .sensoryFeedback(.selection, trigger: tab)
                     .overlay {
                         GeometryReader { geometry in
                             let barPadding = CartoonTabBar.bottomPadding - geometry.safeAreaInsets.bottom
@@ -71,14 +68,13 @@ struct CalorieApp: App {
                                 .padding(.bottom, barPadding + CartoonTabBar.height + 14)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                             }
-                            CartoonTabBar(tab: $tab, isAddMenuOpen: $isAddMenuOpen, palette: theme.palette)
+                            CartoonTabBar(tab: $tab, position: pagerPosition, isAddMenuOpen: $isAddMenuOpen, palette: theme.palette)
                                 // Measured from the bottom edge of the screen, not from the home indicator.
                                 .padding(.bottom, barPadding)
                                 .frame(maxHeight: .infinity, alignment: .bottom)
                         }
                         .ignoresSafeArea(.keyboard)
                     }
-                    .animation(.snappy, value: tab)
                 } else {
                     OnboardingView()
                 }

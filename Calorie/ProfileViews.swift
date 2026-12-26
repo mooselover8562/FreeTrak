@@ -206,8 +206,9 @@ struct GoalCalculatorView: View {
             ActivityGoalFields()
             PlanBreakdownSection(plan: profile.plan)
         }
-        .cartoonAction("Use \(profile.plan.target.formatted()) a day", isDisabled: !profile.isValid) {
+        .cartoonAction("Use \(profile.plan.target.formatted()) a day", isDisabled: !profile.isValid, savesWork: true) {
             calorieGoal = profile.plan.target
+            Haptics.saved()
             dismiss()
         }
     }

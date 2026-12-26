@@ -101,8 +101,9 @@ struct BarcodeFlowView: View {
                 LabeledContent("Fat", value: draft.fat.formatted(.number.precision(.fractionLength(0))) + " g")
             }
         }
-        .cartoonAction("Add \(draft.calories.formatted()) calories", isDisabled: grams <= 0) {
+        .cartoonAction("Add \(draft.calories.formatted()) calories", isDisabled: grams <= 0, savesWork: true) {
             context.insert(FoodEntry(product.draft(grams: grams), timestamp: .logTimestamp(for: logDay)))
+            Haptics.saved()
             dismiss()
         }
     }

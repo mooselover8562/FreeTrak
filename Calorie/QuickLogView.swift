@@ -32,8 +32,8 @@ struct QuickLogView: View {
                 .padding(.horizontal, 12)
                 .containerValue(\.isBareRow, true)
             }
-            .cartoonAction(kcal.map { "Add \($0.formatted()) calories" } ?? "Add calories", isDisabled: kcal == nil, action: add)
-            .sensoryFeedback(.impact(weight: .light), trigger: keyTaps)
+            .cartoonAction(kcal.map { "Add \($0.formatted()) calories" } ?? "Add calories", isDisabled: kcal == nil, savesWork: true, action: add)
+            .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.55), trigger: keyTaps)
         }
     }
 
@@ -118,6 +118,7 @@ struct QuickLogView: View {
         let label = name.trimmingCharacters(in: .whitespaces)
         context.insert(FoodEntry(name: label.isEmpty ? "Quick add" : label, calories: kcal, source: .quick,
                                  timestamp: .logTimestamp(for: logDay)))
+        Haptics.saved()
         dismiss()
     }
 }

@@ -64,8 +64,9 @@ struct ReviewEntryView: View {
             EntryFormSections(draft: $draft,
                               caloriesFooter: "Estimates can be off. Adjust anything that looks wrong.")
         }
-        .cartoonAction("Add \(draft.calories.formatted()) calories", isDisabled: draft.calories <= 0) {
+        .cartoonAction("Add \(draft.calories.formatted()) calories", isDisabled: draft.calories <= 0, savesWork: true) {
             context.insert(FoodEntry(draft, timestamp: .logTimestamp(for: logDay)))
+            Haptics.saved()
             onSaved()
         }
     }

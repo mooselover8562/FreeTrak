@@ -75,7 +75,10 @@ struct GoalStepper: View {
     }
 
     private func change(by amount: Int) {
-        withAnimation(.snappy(duration: 0.15)) { goal = min(max(goal + amount, 1000), 5000) }
+        let next = min(max(goal + amount, 1000), 5000)
+        guard next != goal else { return }
+        Haptics.tick()
+        withAnimation(.snappy(duration: 0.15)) { goal = next }
     }
 }
 

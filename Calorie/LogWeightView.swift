@@ -60,13 +60,14 @@ struct LogWeightView: View {
                             .confirmationDialog("Delete this weigh-in?", isPresented: $confirmDelete, titleVisibility: .visible) {
                                 Button("Delete", role: .destructive) {
                                     if let existing = entry(on: date) { context.delete(existing) }
+                                    Haptics.removed()
                                     dismiss()
                                 }
                             }
                     }
                 }
             }
-            .cartoonAction("Save", isDisabled: kilograms == nil, action: save)
+            .cartoonAction("Save", isDisabled: kilograms == nil, savesWork: true, action: save)
             .onAppear {
                 prefill()
                 focused = true
@@ -103,6 +104,7 @@ struct LogWeightView: View {
         if entries.allSatisfy({ $0.date <= day }) {
             profileWeightKg = kg
         }
+        Haptics.saved()
         dismiss()
     }
 }

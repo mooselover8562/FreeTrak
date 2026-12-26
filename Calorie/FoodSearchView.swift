@@ -272,8 +272,9 @@ private struct FoodAmountView: View {
                 amount = 1
             }
         }
-        .cartoonAction("Add \(draft.calories.formatted()) calories", isDisabled: grams <= 0) {
+        .cartoonAction("Add \(draft.calories.formatted()) calories", isDisabled: grams <= 0, savesWork: true) {
             context.insert(FoodEntry(draft, timestamp: .logTimestamp(for: logDay)))
+            Haptics.saved()
             onSaved()
         }
     }

@@ -151,6 +151,7 @@ struct GoalCalendarView: View {
     }
 
     private func shift(_ amount: Int) {
+        Haptics.tick()
         withAnimation(.snappy) {
             switch scope {
             case .month:

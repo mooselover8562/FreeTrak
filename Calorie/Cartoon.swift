@@ -324,13 +324,14 @@ extension ButtonStyle where Self == CartoonPressStyle {
 struct Sunburst: View {
     let palette: CartoonTheme.Palette
     var isPaused = false
+    @Environment(\.isPageVisible) private var isPageVisible
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Seconds to turn by one ray, after which the picture repeats.
     private static let period = 14.0
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: isPaused || reduceMotion)) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: isPaused || !isPageVisible || reduceMotion)) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
             let turn = time.truncatingRemainder(dividingBy: Self.period) / Self.period
             rays(turnedBy: reduceMotion ? 0 : turn * .pi / 9)

@@ -73,7 +73,10 @@ struct OnboardingView: View {
             CartoonActionButton(title: primaryTitle, action: primaryAction)
                 .disabled(!canContinue)
             if step == .photo && !photoReady {
-                Button("Skip for now") { finish() }
+                Button("Skip for now") {
+                    Haptics.light()
+                    finish()
+                }
                     .buttonStyle(CartoonChipStyle())
             }
         }

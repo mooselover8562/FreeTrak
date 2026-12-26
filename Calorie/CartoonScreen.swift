@@ -109,7 +109,10 @@ extension View {
                 }
                 if let onClose {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button(action: onClose) {
+                        Button {
+                            Haptics.light()
+                            onClose()
+                        } label: {
                             Image(systemName: closeIsBack ? "chevron.left" : "xmark")
                                 .font(.system(size: 19, weight: .black))
                                 .foregroundStyle(palette.header)
@@ -126,9 +129,9 @@ extension View {
 
     /// Pins the screen's main button to the bottom, above the keyboard.
     func cartoonAction(_ title: String, symbol: String? = nil, isBusy: Bool = false, isDisabled: Bool = false,
-                       action: @escaping () -> Void) -> some View {
+                       savesWork: Bool = false, action: @escaping () -> Void) -> some View {
         safeAreaInset(edge: .bottom) {
-            CartoonActionButton(title: title, symbol: symbol, isBusy: isBusy, action: action)
+            CartoonActionButton(title: title, symbol: symbol, isBusy: isBusy, savesWork: savesWork, action: action)
                 .disabled(isDisabled || isBusy)
                 .padding(.horizontal, 22)
                 .padding(.vertical, 10)
@@ -249,6 +252,8 @@ struct CartoonActionButton: View {
     let title: String
     var symbol: String?
     var isBusy = false
+    /// Set when the action plays its own "saved" feedback, so the two don't pile up.
+    var savesWork = false
     let action: () -> Void
 
     @Environment(\.isEnabled) private var isEnabled
@@ -257,7 +262,10 @@ struct CartoonActionButton: View {
     var body: some View {
         let palette = CartoonTheme(index: themeIndex).palette
         let isOn = isEnabled || isBusy
-        Button(action: action) {
+        Button {
+            if !savesWork { Haptics.firm() }
+            action()
+        } label: {
             HStack(spacing: 8) {
                 if isBusy {
                     ProgressView().tint(palette.buttonIcon)
@@ -341,6 +349,7 @@ struct CartoonToggleStyle: ToggleStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         Button {
+            Haptics.tick()
             withAnimation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.3)) { configuration.isOn.toggle() }
         } label: {
             HStack {
@@ -386,6 +395,7 @@ struct SegmentedPicker<Value: Hashable>: View {
             ForEach(options, id: \.value) { option in
                 let isSelected = option.value == selection
                 Button {
+                    if !isSelected { Haptics.tick() }
                     withAnimation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.2)) { selection = option.value }
                 } label: {
                     Text(option.label)
@@ -491,7 +501,10 @@ struct AddFoodMenu: View {
         VStack(spacing: 0) {
             ForEach(Array(Self.items.enumerated()), id: \.offset) { index, item in
                 if index > 0 { DashedLine() }
-                Button { onPick(item.action) } label: {
+                Button {
+                    Haptics.light()
+                    onPick(item.action)
+                } label: {
                     HStack(spacing: 11) {
                         CartoonBadge(symbol: item.symbol, fill: [palette.tab, palette.ground, palette.rays][index % 3], size: 34)
                             .accessibilityHidden(true)

@@ -42,12 +42,13 @@ struct EditEntryView: View {
                         .confirmationDialog("Delete this entry?", isPresented: $confirmDelete, titleVisibility: .visible) {
                             Button("Delete", role: .destructive) {
                                 context.delete(entry)
+                                Haptics.removed()
                                 dismiss()
                             }
                         }
                 }
             }
-            .cartoonAction("Save", isDisabled: !isValid, action: save)
+            .cartoonAction("Save", isDisabled: !isValid, savesWork: true, action: save)
         }
     }
 
@@ -58,6 +59,7 @@ struct EditEntryView: View {
         entry.carbs = draft.carbs
         entry.fat = draft.fat
         entry.timestamp = timestamp
+        Haptics.saved()
         dismiss()
     }
 }

@@ -138,7 +138,10 @@ struct CartoonDayLog: View {
                 headerButton("Calendar", symbol: "calendar") { activeSheet = .calendar }
                 Spacer()
                 if !isToday {
-                    Button(action: onShowToday) {
+                    Button {
+                        Haptics.light()
+                        onShowToday()
+                    } label: {
                         Text("Today")
                             .font(Cartoon.display(16))
                             .foregroundStyle(Cartoon.ink)
@@ -160,7 +163,10 @@ struct CartoonDayLog: View {
     }
 
     private func headerButton(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button {
+            Haptics.light()
+            action()
+        } label: {
             Image(systemName: symbol)
                 .font(.system(size: 21, weight: .bold))
                 .frame(width: 44, height: 44)
@@ -227,7 +233,7 @@ struct CartoonDayLog: View {
                 .kerning(0.6)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
-            Button("Recents") { activeSheet = .recents }
+            Button("Recents") { open(.recents) }
                 .font(Cartoon.script(20))
                 .buttonStyle(.cartoonPress)
                 .frame(minHeight: 44)
@@ -235,7 +241,7 @@ struct CartoonDayLog: View {
         .padding(.horizontal, 26)
 
         if AIProvider.current.apiKey == nil {
-            Button { activeSheet = .settings } label: {
+            Button { open(.settings) } label: {
                 mealCard(symbol: "camera.viewfinder", title: "Turn on photo logging",
                          detail: "Log a meal from a photo or a quick description. Setup takes about a minute.",
                          fill: palette.tab)
@@ -250,33 +256,44 @@ struct CartoonDayLog: View {
         }
         ForEach(entries) { entry in
             let isFavorite = Favorites.contains(entry.template, in: favorites)
-            Button { activeSheet = .edit(entry) } label: {
+            Button { open(.edit(entry)) } label: {
                 mealCard(symbol: entry.source.symbol, title: entry.name,
                          detail: entry.timestamp.formatted(date: .omitted, time: .shortened),
                          calories: entry.calories, isFavorite: isFavorite)
             }
             .buttonStyle(.cartoonPress)
+            // On the leading side only: swiping the other way slides to the Weight page.
             .swipeActions(edge: .leading) {
                 Button(isFavorite ? "Unfavorite" : "Favorite", systemImage: isFavorite ? "star.slash" : "star.fill") {
                     Favorites.toggle(entry.template, in: favorites, context: context)
                 }
                 .tint(palette.button)
+                Button("Delete", systemImage: "trash", role: .destructive) { delete(entry) }
+                    .tint(Cartoon.red)
             }
             .contextMenu {
                 Button(isToday ? "Log Again" : "Log Again Today", systemImage: "arrow.counterclockwise") {
                     context.insert(entry.template.makeEntry(at: .now))
+                    Haptics.saved()
                 }
                 Button(isFavorite ? "Remove from Favorites" : "Add to Favorites",
                        systemImage: isFavorite ? "star.slash" : "star") {
                     Favorites.toggle(entry.template, in: favorites, context: context)
                 }
                 Button("Edit", systemImage: "pencil") { activeSheet = .edit(entry) }
-                Button("Delete", systemImage: "trash", role: .destructive) { context.delete(entry) }
+                Button("Delete", systemImage: "trash", role: .destructive) { delete(entry) }
             }
         }
-        .onDelete { offsets in
-            for index in offsets { context.delete(entries[index]) }
-        }
+    }
+
+    private func open(_ sheet: ActiveSheet) {
+        Haptics.light()
+        activeSheet = sheet
+    }
+
+    private func delete(_ entry: FoodEntry) {
+        context.delete(entry)
+        Haptics.removed()
     }
 
     private func mealCard(symbol: String, title: String, detail: String, calories: Int? = nil,
@@ -371,10 +388,12 @@ struct CartoonTabBar: View {
     static let bottomPadding: CGFloat = 26
 
     @Binding var tab: AppTab
+    let position: PagerPosition
     @Binding var isAddMenuOpen: Bool
     let palette: CartoonTheme.Palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var highlight
+
+    private static let itemWidth: CGFloat = 96
 
     var body: some View {
         HStack {
@@ -382,15 +401,24 @@ struct CartoonTabBar: View {
                 item("Today", symbol: "clock", value: .today)
                 item("Weight", symbol: "scalemass", value: .weight)
             }
+            // Slides along with the pages, following the finger.
+            .background(alignment: .leading) {
+                Capsule().fill(palette.tab)
+                    .frame(width: Self.itemWidth)
+                    .offset(x: position.progress * Self.itemWidth)
+            }
             .padding(5)
             .cartoonCard(radius: Self.height / 2)
             .accessibilityElement(children: .contain)
             .accessibilityAddTraits(.isTabBar)
             Spacer()
-            if tab == .today {
-                AddFoodButton(isOpen: $isAddMenuOpen, palette: palette)
-                    .transition(.scale.combined(with: .opacity))
+            Group {
+                if tab == .today {
+                    AddFoodButton(isOpen: $isAddMenuOpen, palette: palette)
+                        .transition(.scale.combined(with: .opacity))
+                }
             }
+            .animation(reduceMotion ? nil : .snappy, value: tab)
         }
         .frame(height: Self.height)
         .padding(.horizontal, 22)
@@ -399,7 +427,7 @@ struct CartoonTabBar: View {
 
     private func item(_ title: String, symbol: String, value: AppTab) -> some View {
         Button {
-            withAnimation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.25)) {
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.35)) {
                 tab = value
                 isAddMenuOpen = false
             }
@@ -409,12 +437,7 @@ struct CartoonTabBar: View {
                 Text(title).font(Cartoon.display(18)).kerning(0.3)
             }
             .foregroundStyle(Cartoon.ink)
-            .frame(width: 96, height: 48)
-            .background {
-                if tab == value {
-                    Capsule().fill(palette.tab).matchedGeometryEffect(id: "tab", in: highlight)
-                }
-            }
+            .frame(width: Self.itemWidth, height: 48)
             .contentShape(.capsule)
         }
         .buttonStyle(.cartoonPress)
