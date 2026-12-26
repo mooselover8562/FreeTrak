@@ -7,11 +7,6 @@
 
 import SwiftUI
 
-extension EnvironmentValues {
-    /// True inside cartoon screens, so shared form fields know which look to use.
-    @Entry var isCartoon = false
-}
-
 extension ContainerValues {
     /// Content of a `CartoonForm` that sits straight on the backdrop instead of in a card.
     @Entry var isBareRow = false
@@ -24,6 +19,8 @@ struct CartoonForm<Content: View>: View {
     /// Big outlined lettering at the top. Leave out when the content has its own.
     var title: String?
     var onClose: (() -> Void)?
+    /// Set on steps in a flow, where the corner button goes back instead of closing.
+    var closeIsBack = false
     @ViewBuilder var content: Content
 
     @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
@@ -62,7 +59,7 @@ struct CartoonForm<Content: View>: View {
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .cartoonScreen(subtitle, palette: palette, onClose: onClose)
+        .cartoonScreen(subtitle, palette: palette, closeIsBack: closeIsBack, onClose: onClose)
     }
 
     private func card(_ rows: SubviewsCollection) -> some View {
@@ -89,14 +86,17 @@ extension Cartoon {
 
 extension View {
     /// Backdrop, lettering, colors and bar for a cartoon screen inside a NavigationStack.
-    func cartoonScreen(_ subtitle: String, palette: CartoonTheme.Palette, onClose: (() -> Void)?) -> some View {
+    func cartoonScreen(_ subtitle: String, palette: CartoonTheme.Palette, closeIsBack: Bool = false,
+                       onClose: (() -> Void)?) -> some View {
         self
             .font(Cartoon.display(18))
             .foregroundStyle(Cartoon.ink)
             .tint(Cartoon.ink)
             .labeledContentStyle(CartoonLabeledContentStyle())
             .buttonStyle(CartoonRowStyle())
-            .environment(\.isCartoon, true)
+            .toggleStyle(CartoonToggleStyle())
+            // Cards are always light, even when the sky and status bar are dark.
+            .environment(\.colorScheme, .light)
             .background { CartoonBackdrop(palette: palette) }
             .navigationTitle(subtitle)
             .navigationBarTitleDisplayMode(.inline)
@@ -110,14 +110,14 @@ extension View {
                 if let onClose {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(action: onClose) {
-                            Image(systemName: "xmark")
+                            Image(systemName: closeIsBack ? "chevron.left" : "xmark")
                                 .font(.system(size: 19, weight: .black))
                                 .foregroundStyle(palette.header)
                                 .frame(width: 44, height: 44)
                                 .contentShape(.rect)
                         }
                         .buttonStyle(.cartoonPress)
-                        .accessibilityLabel("Close")
+                        .accessibilityLabel(closeIsBack ? "Back" : "Close")
                     }
                     .sharedBackgroundVisibility(.hidden)
                 }
@@ -173,15 +173,16 @@ struct CartoonTitle: View {
     }
 }
 
-/// A live calorie count with a tilted sign under it.
+/// A big number with a tilted sign under it.
 struct CartoonCount: View {
-    let calories: Int
-    var caption = "Calories"
+    let text: String
+    let caption: String
+    let label: String
     @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
 
     var body: some View {
         VStack(spacing: -6) {
-            InkNumber(text: calories.formatted(), color: CartoonTheme(index: themeIndex).palette.number)
+            InkNumber(text: text, color: CartoonTheme(index: themeIndex).palette.number)
                 .frame(height: 96)
             Text(caption)
                 .font(Cartoon.display(19))
@@ -197,7 +198,13 @@ struct CartoonCount: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(calories.formatted()) calories")
+        .accessibilityLabel(label)
+    }
+}
+
+extension CartoonCount {
+    init(calories: Int, caption: String = "Calories") {
+        self.init(text: calories.formatted(), caption: caption, label: "\(calories.formatted()) calories")
     }
 }
 
@@ -327,9 +334,36 @@ struct CartoonBadge: View {
     }
 }
 
+/// Outlined switch that fills with the day's color.
+struct CartoonToggleStyle: ToggleStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button {
+            withAnimation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.3)) { configuration.isOn.toggle() }
+        } label: {
+            HStack {
+                configuration.label
+                Spacer(minLength: 8)
+                Capsule()
+                    .fill(configuration.isOn ? CartoonTheme(index: themeIndex).palette.tab : Color(hex: 0xD8C9A8))
+                    .strokeBorder(Cartoon.ink, lineWidth: 2.5)
+                    .frame(width: 58, height: 34)
+                    .overlay(alignment: configuration.isOn ? .trailing : .leading) {
+                        Circle().fill(Cartoon.white).strokeBorder(Cartoon.ink, lineWidth: 2.5).frame(width: 34, height: 34)
+                    }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch) }
+    }
+}
+
 struct CartoonLabeledContentStyle: LabeledContentStyle {
     func makeBody(configuration: Configuration) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        HStack(spacing: 12) {
             configuration.label
             Spacer(minLength: 0)
             configuration.content.multilineTextAlignment(.trailing)
@@ -337,92 +371,75 @@ struct CartoonLabeledContentStyle: LabeledContentStyle {
     }
 }
 
-/// Segmented choice that follows the look of the screen it's on.
+/// Outlined segmented choice.
 struct SegmentedPicker<Value: Hashable>: View {
     let title: String
     @Binding var selection: Value
     let options: [(value: Value, label: String)]
 
-    @Environment(\.isCartoon) private var isCartoon
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
     @Namespace private var highlight
 
     var body: some View {
-        if isCartoon {
-            HStack(spacing: 0) {
-                ForEach(options, id: \.value) { option in
-                    let isSelected = option.value == selection
-                    Button {
-                        withAnimation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.2)) { selection = option.value }
-                    } label: {
-                        Text(option.label)
-                            .font(Cartoon.display(17))
-                            .kerning(0.3)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                            .foregroundStyle(Cartoon.ink)
-                            .frame(maxWidth: .infinity, minHeight: 38)
-                            .background {
-                                if isSelected {
-                                    Capsule()
-                                        .fill(CartoonTheme(index: themeIndex).palette.tab)
-                                        .matchedGeometryEffect(id: "choice", in: highlight)
-                                }
+        HStack(spacing: 0) {
+            ForEach(options, id: \.value) { option in
+                let isSelected = option.value == selection
+                Button {
+                    withAnimation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.2)) { selection = option.value }
+                } label: {
+                    Text(option.label)
+                        .font(Cartoon.display(17))
+                        .kerning(0.3)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .foregroundStyle(Cartoon.ink)
+                        .frame(maxWidth: .infinity, minHeight: 38)
+                        .background {
+                            if isSelected {
+                                Capsule()
+                                    .fill(CartoonTheme(index: themeIndex).palette.tab)
+                                    .matchedGeometryEffect(id: "choice", in: highlight)
                             }
-                            .contentShape(.capsule)
-                    }
-                    .buttonStyle(.cartoonPress)
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                        }
+                        .contentShape(.capsule)
                 }
+                .buttonStyle(.cartoonPress)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
-            .padding(4)
-            .background {
-                Capsule().fill(Cartoon.cream)
-                Capsule().strokeBorder(Cartoon.ink, lineWidth: 2.5)
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(title)
-        } else {
-            Picker(title, selection: $selection) {
-                ForEach(options, id: \.value) { Text($0.label).tag($0.value) }
-            }
-            .pickerStyle(.segmented)
         }
+        .padding(4)
+        .background {
+            Capsule().fill(Cartoon.cream)
+            Capsule().strokeBorder(Cartoon.ink, lineWidth: 2.5)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
     }
 }
 
-/// A row that picks one value from a menu, following the look of the screen it's on.
+/// A row that picks one value from a menu.
 struct MenuPickerRow<Value: Hashable>: View {
     let title: String
     @Binding var selection: Value
     let options: [Value]
     let label: (Value) -> String
-    @Environment(\.isCartoon) private var isCartoon
 
     var body: some View {
-        if isCartoon {
-            LabeledContent(title) {
-                Menu {
-                    picker
-                } label: {
-                    HStack(spacing: 6) {
-                        Text(label(selection)).font(Cartoon.script(17)).multilineTextAlignment(.trailing)
-                        Image(systemName: "chevron.up.chevron.down").font(.system(size: 12, weight: .black))
-                    }
-                    .frame(minHeight: 32)
+        LabeledContent(title) {
+            Menu {
+                Picker(title, selection: $selection) {
+                    ForEach(options, id: \.self) { Text(label($0)).tag($0) }
                 }
-                .menuStyle(.button)
-                .buttonStyle(.cartoonPress)
+            } label: {
+                HStack(spacing: 6) {
+                    Text(label(selection)).font(Cartoon.script(17)).multilineTextAlignment(.trailing)
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 12, weight: .black))
+                }
+                .frame(minHeight: 32)
             }
-        } else {
-            picker
-        }
-    }
-
-    private var picker: some View {
-        Picker(title, selection: $selection) {
-            ForEach(options, id: \.self) { Text(label($0)).tag($0) }
+            .menuStyle(.button)
+            .buttonStyle(.cartoonPress)
         }
     }
 }

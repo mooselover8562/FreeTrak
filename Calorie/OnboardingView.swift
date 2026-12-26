@@ -18,92 +18,73 @@ struct OnboardingView: View {
     @State private var step: Step = .welcome
     @State private var customGoal = 2000
     @State private var photoReady = false
+    @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var theme: CartoonTheme { CartoonTheme(index: themeIndex) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if step != .welcome { header }
-
+        NavigationStack {
             Group {
                 switch step {
                 case .welcome: welcome
-                case .aboutYou: Form { ProfileFields() }
-                case .goal: Form { WeightGoalFields() }
-                case .activity: Form { ActivityFields() }
+                case .aboutYou: page("About you") { ProfileFields() }
+                case .goal: page("Your goal") { WeightGoalFields() }
+                case .activity: page("How active?") { ActivityFields() }
                 case .target: targetStep
                 case .photo: photoStep
                 }
             }
-            .frame(maxHeight: .infinity)
             .transition(.opacity)
-
-            footer
+            .safeAreaInset(edge: .bottom) { footer }
         }
-        .background(Color(.systemGroupedBackground))
-        .animation(.snappy, value: step)
+        .animation(reduceMotion ? nil : .snappy, value: step)
     }
 
     // MARK: - Chrome
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Button {
-                    go(to: Step(rawValue: step.rawValue - 1) ?? .welcome)
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.title3.weight(.semibold))
-                        .frame(width: 32, height: 32)
-                }
-                Spacer()
+    /// One step: back button, step count, progress and a title over its fields.
+    private func page(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+        CartoonForm(subtitle: "Step \(step.rawValue) of \(Step.allCases.count - 1)",
+                    onClose: { go(to: Step(rawValue: step.rawValue - 1) ?? .welcome) }, closeIsBack: true) {
+            VStack(spacing: 12) {
+                progress
+                CartoonTitle(text: title)
             }
-            HStack(spacing: 6) {
-                ForEach(Step.allCases.dropFirst(), id: \.self) { s in
-                    Capsule()
-                        .fill(s.rawValue <= step.rawValue ? Color.accentColor : Color.secondary.opacity(0.25))
-                        .frame(height: 4)
-                }
-            }
-            Text(title)
-                .font(.largeTitle.bold())
+            .containerValue(\.isBareRow, true)
+            content()
         }
-        .padding(.horizontal)
-        .padding(.top, 8)
     }
 
-    private var title: String {
-        switch step {
-        case .welcome: ""
-        case .aboutYou: "About You"
-        case .goal: "Your Goal"
-        case .activity: "Your Activity"
-        case .target: "Your Daily Calories"
-        case .photo: "Log Meals with a Photo"
+    private var progress: some View {
+        HStack(spacing: 6) {
+            ForEach(Step.allCases.dropFirst(), id: \.self) { item in
+                Capsule()
+                    .fill(item.rawValue <= step.rawValue ? theme.palette.button : Cartoon.cream)
+                    .strokeBorder(Cartoon.ink, lineWidth: 2.5)
+                    .frame(height: 14)
+            }
         }
+        .accessibilityHidden(true)
     }
 
     private var footer: some View {
-        VStack(spacing: 8) {
-            Button(action: primaryAction) {
-                Text(primaryTitle)
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .disabled(!canContinue)
-
+        VStack(spacing: 10) {
+            CartoonActionButton(title: primaryTitle, action: primaryAction)
+                .disabled(!canContinue)
             if step == .photo && !photoReady {
-                Button("Skip for Now") { finish() }
-                    .padding(.vertical, 6)
+                Button("Skip for now") { finish() }
+                    .buttonStyle(CartoonChipStyle())
             }
         }
-        .padding()
+        .padding(.horizontal, 22)
+        .padding(.vertical, 10)
     }
 
     private var primaryTitle: String {
         switch step {
-        case .welcome: "Get Started"
-        case .target: "Use \(customGoal) kcal"
+        case .welcome: "Get started"
+        case .target: "Use \(customGoal.formatted()) a day"
         case .photo: "Finish"
         default: "Continue"
         }
@@ -143,56 +124,36 @@ struct OnboardingView: View {
     // MARK: - Steps
 
     private var welcome: some View {
-        VStack(spacing: 32) {
-            Spacer()
-            Image(systemName: "fork.knife.circle.fill")
-                .font(.system(size: 88))
-                .foregroundStyle(.tint)
-            VStack(spacing: 8) {
-                Text("Welcome to FreeTrak")
-                    .font(.largeTitle.bold())
-                Text("Let's set your daily goal. It takes about a minute.")
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-            VStack(alignment: .leading, spacing: 20) {
+        CartoonForm(subtitle: "Welcome to", title: "FreeTrak") {
+            CartoonArt(theme: theme, left: 0.75)
+                .frame(height: 190)
+                .accessibilityHidden(true)
+                .containerValue(\.isBareRow, true)
+            Section {
                 FeatureRow(symbol: "camera.fill", title: "Snap a photo",
                            detail: "Get calories and macros from a picture")
                 FeatureRow(symbol: "text.bubble.fill", title: "Describe it",
-                           detail: "Type what you ate, like \"two eggs and toast\"")
-                FeatureRow(symbol: "barcode.viewfinder", title: "Scan a barcode",
+                           detail: "Type what you ate, like “two eggs and toast”")
+                FeatureRow(symbol: "barcode", title: "Scan a barcode",
                            detail: "Exact nutrition for packaged food")
-                FeatureRow(symbol: "bolt.fill", title: "Quick log",
-                           detail: "Just type a number")
+                FeatureRow(symbol: "bolt.fill", title: "Quick add",
+                           detail: "Just punch in a number")
+            } footer: {
+                Text("Let's set your daily goal. It takes about a minute.")
             }
-            .padding(.horizontal, 32)
-            Spacer()
         }
-        .padding()
     }
 
     private var targetStep: some View {
         let plan = profile.plan
-        return Form {
+        return page("Your calories") {
+            CartoonCount(calories: customGoal, caption: "Calories a day")
+                .containerValue(\.isBareRow, true)
             Section {
-                VStack(spacing: 4) {
-                    Text("\(customGoal)")
-                        .font(.system(size: 64, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                        .animation(.snappy, value: customGoal)
-                    Text("calories per day")
-                        .foregroundStyle(.secondary)
-                    if customGoal != plan.target {
-                        Button("Reset to recommended (\(plan.target))") { customGoal = plan.target }
-                            .font(.footnote)
-                            .padding(.top, 4)
-                    }
+                GoalStepper(goal: $customGoal, label: "Adjust")
+                if customGoal != plan.target {
+                    Button("Reset to recommended (\(plan.target.formatted()))") { customGoal = plan.target }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-
-                Stepper("Adjust", value: $customGoal, in: 1000...5000, step: 50)
             }
             PlanBreakdownSection(plan: plan)
             Section {} footer: {
@@ -202,13 +163,10 @@ struct OnboardingView: View {
     }
 
     private var photoStep: some View {
-        Form {
+        page("Snap a meal") {
             Section {
                 Text("Snap a photo or describe a meal to log it. To keep FreeTrak free, this uses your own free Google key.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+                    .font(Cartoon.finePrint)
             } footer: {
                 Text("Optional. You can set it up later in Settings.")
             }
@@ -221,18 +179,17 @@ private struct FeatureRow: View {
     let symbol: String
     let title: String
     let detail: String
+    @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
 
     var body: some View {
-        HStack(spacing: 16) {
-            Image(systemName: symbol)
-                .font(.title2)
-                .foregroundStyle(.tint)
-                .frame(width: 36)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+        HStack(spacing: 14) {
+            CartoonBadge(symbol: symbol, fill: CartoonTheme(index: themeIndex).palette.tab).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(Cartoon.display(19)).kerning(0.3)
+                Text(detail).font(Cartoon.finePrint).foregroundStyle(.secondary)
             }
         }
+        .accessibilityElement(children: .combine)
     }
 }
 

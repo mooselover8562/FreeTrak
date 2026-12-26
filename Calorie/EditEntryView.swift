@@ -39,15 +39,15 @@ struct EditEntryView: View {
 
                 Section {
                     Button("Delete meal", role: .destructive) { confirmDelete = true }
+                        .confirmationDialog("Delete this entry?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                            Button("Delete", role: .destructive) {
+                                context.delete(entry)
+                                dismiss()
+                            }
+                        }
                 }
             }
             .cartoonAction("Save", isDisabled: !isValid, action: save)
-            .confirmationDialog("Delete this entry?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Delete", role: .destructive) {
-                    context.delete(entry)
-                    dismiss()
-                }
-            }
         }
     }
 

@@ -52,7 +52,9 @@ struct WeightReminderSection: View {
 
     var body: some View {
         Section {
-            Toggle("Nightly Reminder", isOn: $enabled)
+            Toggle("Nightly reminder", isOn: $enabled)
+                .onChange(of: enabled) { apply() }
+                .onChange(of: minutesAfterMidnight) { apply() }
             if enabled {
                 DatePicker("Time", selection: time, displayedComponents: .hourAndMinute)
             }
@@ -61,8 +63,6 @@ struct WeightReminderSection: View {
                 Text("Notifications are off for FreeTrak. Turn them on in the Settings app to get reminders.")
             }
         }
-        .onChange(of: enabled) { apply() }
-        .onChange(of: minutesAfterMidnight) { apply() }
     }
 
     private func apply() {

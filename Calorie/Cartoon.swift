@@ -159,18 +159,30 @@ extension Path {
             CGPoint(x: p.x + amount * (0.9 * sin(p.y * 0.075 + p.x * 0.02) + 0.6 * sin(p.y * 0.16 + 1.7)),
                     y: p.y + amount * (0.9 * sin(p.x * 0.07 + 2.1) + 0.6 * sin(p.x * 0.15 + p.y * 0.03)))
         }
+        func mix(_ a: CGPoint, _ b: CGPoint, _ t: CGFloat) -> CGPoint {
+            CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
+        }
         var result = Path()
         var last = CGPoint.zero, start = CGPoint.zero
 
-        func segment(length: CGFloat, _ position: (CGFloat) -> CGPoint) {
-            let steps = max(8, min(72, Int(length / 4)))
-            for step in 1...steps { result.addLine(to: shift(position(CGFloat(step) / CGFloat(steps)))) }
+        /// Splits a curve into short curves and shifts each one's points. Real curves stay smooth where
+        /// lots of tiny straight lines would draw with jagged edges.
+        func curve(to end: CGPoint, _ first: CGPoint, _ second: CGPoint) {
+            var p0 = last, p1 = first, p2 = second
+            let length = hypot(p1.x - p0.x, p1.y - p0.y) + hypot(p2.x - p1.x, p2.y - p1.y) + hypot(end.x - p2.x, end.y - p2.y)
+            let pieces = max(1, min(24, Int((length / 14).rounded())))
+            for remaining in stride(from: pieces, to: 1, by: -1) {
+                let t = 1 / CGFloat(remaining)
+                let a = mix(p0, p1, t), b = mix(p1, p2, t), c = mix(p2, end, t)
+                let d = mix(a, b, t), e = mix(b, c, t), split = mix(d, e, t)
+                result.addCurve(to: shift(split), control1: shift(a), control2: shift(d))
+                (p0, p1, p2) = (split, e, c)
+            }
+            result.addCurve(to: shift(end), control1: shift(p1), control2: shift(p2))
+            last = end
         }
         func line(to end: CGPoint) {
-            let from = last
-            segment(length: hypot(end.x - from.x, end.y - from.y)) { t in
-                CGPoint(x: from.x + (end.x - from.x) * t, y: from.y + (end.y - from.y) * t)
-            }
+            curve(to: end, mix(last, end, 1 / 3), mix(last, end, 2 / 3))
         }
 
         forEach { element in
@@ -181,25 +193,10 @@ extension Path {
                 start = to
             case .line(let to):
                 line(to: to)
-                last = to
-            case .quadCurve(let to, let c):
-                let from = last
-                segment(length: hypot(c.x - from.x, c.y - from.y) + hypot(to.x - c.x, to.y - c.y)) { t in
-                    let u = 1 - t
-                    return CGPoint(x: u * u * from.x + 2 * u * t * c.x + t * t * to.x,
-                                   y: u * u * from.y + 2 * u * t * c.y + t * t * to.y)
-                }
-                last = to
-            case .curve(let to, let a, let b):
-                let from = last
-                let length = hypot(a.x - from.x, a.y - from.y) + hypot(b.x - a.x, b.y - a.y) + hypot(to.x - b.x, to.y - b.y)
-                segment(length: length) { t in
-                    let u = 1 - t
-                    let w0 = u * u * u, w1 = 3 * u * u * t, w2 = 3 * u * t * t, w3 = t * t * t
-                    return CGPoint(x: w0 * from.x + w1 * a.x + w2 * b.x + w3 * to.x,
-                                   y: w0 * from.y + w1 * a.y + w2 * b.y + w3 * to.y)
-                }
-                last = to
+            case .quadCurve(let to, let control):
+                curve(to: to, mix(last, control, 2 / 3), mix(to, control, 2 / 3))
+            case .curve(let to, let first, let second):
+                curve(to: to, first, second)
             case .closeSubpath:
                 if last != start { line(to: start) }
                 result.closeSubpath()

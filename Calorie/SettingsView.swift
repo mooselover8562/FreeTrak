@@ -36,19 +36,25 @@ struct SettingsView: View {
 }
 
 /// Daily calories with round minus and plus buttons. Hold to keep going.
-private struct GoalStepper: View {
+struct GoalStepper: View {
     @Binding var goal: Int
+    /// Shown in place of the number when it already appears elsewhere on the screen.
+    var label: String?
     @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
 
     var body: some View {
         HStack {
             step("minus", by: -50)
             Spacer()
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(goal.formatted())
-                    .font(Cartoon.display(32, relativeTo: .title))
-                    .contentTransition(.numericText(value: Double(goal)))
-                Text("kcal").font(Cartoon.script(19))
+            if let label {
+                Text(label).font(Cartoon.display(20))
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(goal.formatted())
+                        .font(Cartoon.display(32, relativeTo: .title))
+                        .contentTransition(.numericText(value: Double(goal)))
+                    Text("kcal").font(Cartoon.script(19))
+                }
             }
             Spacer()
             step("plus", by: 50)

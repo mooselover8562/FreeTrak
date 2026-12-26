@@ -34,8 +34,9 @@ struct PhotoLoggingSetup: View {
                             Text("Open Google AI Studio and sign in with your Google account.")
                             Link(destination: provider.keyURL) {
                                 Label("Open Google AI Studio", systemImage: "arrow.up.right.square")
-                                    .font(.body.weight(.semibold))
+                                    .font(Cartoon.display(18))
                             }
+                            .buttonStyle(CartoonChipStyle())
                         }
                     }
                     StepRow(number: 2) {
@@ -45,7 +46,7 @@ struct PhotoLoggingSetup: View {
                         Text("Come back here and tap **Paste**.")
                     }
                 } header: {
-                    Text("Get Your Free Google Key")
+                    Text("Get your free Google key")
                 } footer: {
                     Text("It's free for everyday use and doesn't need a credit card.")
                 }
@@ -56,15 +57,16 @@ struct PhotoLoggingSetup: View {
                             Text("Create a key in your \(provider.displayName) account.")
                             Link(destination: provider.keyURL) {
                                 Label("Open \(provider.displayName)", systemImage: "arrow.up.right.square")
-                                    .font(.body.weight(.semibold))
+                                    .font(Cartoon.display(18))
                             }
+                            .buttonStyle(CartoonChipStyle())
                         }
                     }
                     StepRow(number: 2) {
                         Text("Copy it, come back here and tap **Paste**.")
                     }
                 } header: {
-                    Text("Use Your \(provider.displayName) Key")
+                    Text("Use your \(provider.displayName) key")
                 } footer: {
                     Text("\(provider.displayName) bills keys for what you use. A ChatGPT Plus or Claude Pro subscription doesn't include one.")
                 }
@@ -76,41 +78,52 @@ struct PhotoLoggingSetup: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .textContentType(.password)
+                        .font(Cartoon.code)
                         .onSubmit(check)
+                        .onAppear(perform: load)
+                        .onChange(of: providerRaw) {
+                            showOtherKeys = false
+                            load()
+                        }
+                        .onChange(of: key) { _, _ in
+                            Keychain.set(trimmedKey, for: provider.keychainAccount)
+                            status = .idle
+                            onReadyChange(false)
+                        }
+                        // Check a pasted or typed key automatically once the user stops typing.
+                        .task(id: key) {
+                            guard !trimmedKey.isEmpty else { return }
+                            try? await Task.sleep(for: .milliseconds(700))
+                            guard !Task.isCancelled else { return }
+                            check()
+                        }
                     Button("Paste", action: paste)
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
+                        .buttonStyle(CartoonChipStyle())
                 }
                 statusRow
             }
 
             Section {
                 if provider == .gemini {
-                    DisclosureGroup("Already have an OpenAI or Claude key?", isExpanded: $showOtherKeys) {
-                        Button("Use My OpenAI Key") { providerRaw = AIProvider.openai.rawValue }
-                        Button("Use My Claude Key") { providerRaw = AIProvider.claude.rawValue }
+                    Button { withAnimation(.snappy) { showOtherKeys.toggle() } } label: {
+                        HStack {
+                            Text("Have an OpenAI or Claude key?")
+                            Spacer()
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 14, weight: .black))
+                                .rotationEffect(.degrees(showOtherKeys ? 180 : 0))
+                        }
+                    }
+                    if showOtherKeys {
+                        Button("Use my OpenAI key") { providerRaw = AIProvider.openai.rawValue }
+                            .buttonStyle(CartoonRowStyle(showsChevron: true))
+                        Button("Use my Claude key") { providerRaw = AIProvider.claude.rawValue }
+                            .buttonStyle(CartoonRowStyle(showsChevron: true))
                     }
                 } else {
-                    Button("Use a Free Google Key Instead") { providerRaw = AIProvider.gemini.rawValue }
+                    Button("Use a free Google key instead") { providerRaw = AIProvider.gemini.rawValue }
                 }
             }
-        }
-        .onAppear(perform: load)
-        .onChange(of: providerRaw) {
-            showOtherKeys = false
-            load()
-        }
-        .onChange(of: key) { _, _ in
-            Keychain.set(trimmedKey, for: provider.keychainAccount)
-            status = .idle
-            onReadyChange(false)
-        }
-        // Check a pasted or typed key automatically once the user stops typing.
-        .task(id: key) {
-            guard !trimmedKey.isEmpty else { return }
-            try? await Task.sleep(for: .milliseconds(700))
-            guard !Task.isCancelled else { return }
-            check()
         }
     }
 
@@ -126,11 +139,11 @@ struct PhotoLoggingSetup: View {
             }
         case .ready:
             Label("You're all set", systemImage: "checkmark.circle.fill")
-                .foregroundStyle(.green)
+                .foregroundStyle(Cartoon.green)
         case .failed(let message):
             Label(message, systemImage: "exclamationmark.triangle.fill")
-                .font(.subheadline)
-                .foregroundStyle(.red)
+                .font(Cartoon.finePrint)
+                .foregroundStyle(Cartoon.red)
         }
     }
 
@@ -186,12 +199,11 @@ private struct StepRow<Content: View>: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text("\(number)")
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(.white)
-                .frame(width: 24, height: 24)
-                .background(Circle().fill(.tint))
-                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
-            content
+                .font(Cartoon.display(17))
+                .frame(width: 30, height: 30)
+                .background { Circle().fill(Cartoon.white).strokeBorder(Cartoon.ink, lineWidth: 2.5) }
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 6 }
+            content.font(Cartoon.finePrint)
         }
         .padding(.vertical, 2)
     }

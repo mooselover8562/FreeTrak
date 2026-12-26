@@ -14,9 +14,14 @@ struct LogWeightView: View {
     @AppStorage(ProfileKey.usesMetric) private var usesMetric = Locale.current.measurementSystem == .metric
     @AppStorage(ProfileKey.weightKg) private var profileWeightKg = 70.0
 
-    @State private var date = Date.now
+    @State private var date: Date
     @State private var weightText = ""
+    @State private var confirmDelete = false
     @FocusState private var focused: Bool
+
+    init(date: Date = .now) {
+        _date = State(initialValue: date)
+    }
 
     private var kilograms: Double? {
         guard let value = Double(weightText.replacingOccurrences(of: ",", with: ".")) else { return nil }
@@ -30,41 +35,44 @@ struct LogWeightView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            CartoonForm(subtitle: entry(on: date) == nil ? "Log weight" : "Update weight", onClose: { dismiss() }) {
                 Section {
-                    HStack(alignment: .firstTextBaseline) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
                         TextField(placeholder, text: $weightText)
                             .keyboardType(.decimalPad)
-                            .font(.system(size: 44, weight: .bold, design: .rounded))
+                            .font(Cartoon.display(64, relativeTo: .largeTitle))
+                            .multilineTextAlignment(.center)
+                            .fixedSize()
                             .focused($focused)
-                        Text(WeightFormat.unit(metric: usesMetric))
-                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("Weight")
+                        Text(WeightFormat.unit(metric: usesMetric)).font(Cartoon.script(26))
                     }
+                    .frame(maxWidth: .infinity)
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 } footer: {
                     Text("Weigh yourself at the same time each day for the most consistent trend.")
                 }
 
                 Section {
                     DatePicker("Date", selection: $date, in: ...Date.now, displayedComponents: .date)
+                    if entry(on: date) != nil {
+                        Button("Delete weigh-in", role: .destructive) { confirmDelete = true }
+                            .confirmationDialog("Delete this weigh-in?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                                Button("Delete", role: .destructive) {
+                                    if let existing = entry(on: date) { context.delete(existing) }
+                                    dismiss()
+                                }
+                            }
+                    }
                 }
             }
-            .navigationTitle(entry(on: date) == nil ? "Log Weight" : "Update Weight")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save).disabled(kilograms == nil)
-                }
-            }
+            .cartoonAction("Save", isDisabled: kilograms == nil, action: save)
             .onAppear {
                 prefill()
                 focused = true
             }
             .onChange(of: date) { prefill() }
         }
-        .presentationDetents([.medium])
     }
 
     /// Last logged weight as a hint, so you only type what changed.

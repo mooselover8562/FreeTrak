@@ -66,7 +66,6 @@ struct ProfileFields: View {
 
 /// Lose, maintain or gain, and how fast.
 struct WeightGoalFields: View {
-    @Environment(\.isCartoon) private var isCartoon
     private var profile = StoredProfile()
 
     private var rates: [WeeklyRate] { profile.goal.rates(metric: profile.usesMetric) }
@@ -74,8 +73,6 @@ struct WeightGoalFields: View {
     var body: some View {
         Section("I want to") {
             SegmentedPicker(title: "Goal", selection: profile.$goalRaw, options: WeightGoal.allCases.map { ($0.rawValue, $0.title) })
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
                 .onAppear(perform: snapRate)
                 .onChange(of: profile.goalRaw) { snapRate() }
                 .onChange(of: profile.usesMetric) { snapRate() }
@@ -89,14 +86,13 @@ struct WeightGoalFields: View {
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(rate.label).foregroundStyle(Color.primary)
-                                Text(rate.note).font(isCartoon ? Cartoon.finePrint : .footnote).foregroundStyle(Color.secondary)
+                                Text(rate.label)
+                                Text(rate.note).font(Cartoon.finePrint).foregroundStyle(.secondary)
                             }
                             Spacer()
                             if isSelected(rate) {
                                 Image(systemName: "checkmark")
-                                    .fontWeight(.semibold)
-                                    .foregroundStyle(.tint)
+                                    .fontWeight(.black)
                             }
                         }
                         .contentShape(Rectangle())
@@ -136,25 +132,23 @@ struct WeightGoalFields: View {
 
 /// How active the user is day to day.
 struct ActivityFields: View {
-    @Environment(\.isCartoon) private var isCartoon
     private var profile = StoredProfile()
 
     var body: some View {
-        Section("Activity Level") {
+        Section("Activity level") {
             ForEach(ActivityLevel.allCases) { level in
                 Button {
                     profile.activityRaw = level.rawValue
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(level.title).foregroundStyle(Color.primary)
-                            Text(level.detail).font(isCartoon ? Cartoon.finePrint : .footnote).foregroundStyle(Color.secondary)
+                            Text(level.title)
+                            Text(level.detail).font(Cartoon.finePrint).foregroundStyle(.secondary)
                         }
                         Spacer()
                         if level == profile.activity {
                             Image(systemName: "checkmark")
-                                .fontWeight(.semibold)
-                                .foregroundStyle(.tint)
+                                .fontWeight(.black)
                         }
                     }
                     .contentShape(Rectangle())
@@ -186,13 +180,14 @@ struct PlanBreakdownSection: View {
             Button {
                 showSources = true
             } label: {
-                Label("Sources and Method", systemImage: "book")
+                Label("Sources and method", systemImage: "book")
             }
+            .buttonStyle(CartoonRowStyle(showsChevron: true))
             .sheet(isPresented: $showSources) {
                 NavigationStack { SourcesView(showsDoneButton: true) }
             }
         } header: {
-            Text("How We Calculated This")
+            Text("How we worked it out")
         } footer: {
             Text("An estimate from the Mifflin-St Jeor equation, not medical advice. Adjust it as you learn what works for you.")
         }

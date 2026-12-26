@@ -84,8 +84,8 @@ struct CalorieApp: App {
                 }
             }
             .animation(.default, value: hasCompletedOnboarding)
-            .preferredColorScheme(hasCompletedOnboarding && tab == .today ? theme.statusBarScheme : .dark)
-            .tint(Theme.calories)
+            .preferredColorScheme(theme.statusBarScheme)
+            .tint(Cartoon.ink)
             // Swap pictures on the way out, so the new one is ready when the app is next opened.
             .onChange(of: scenePhase) { _, phase in if phase == .background { CartoonTheme.advance() } }
         }
