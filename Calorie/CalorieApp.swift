@@ -82,6 +82,10 @@ struct CalorieApp: App {
             .animation(.default, value: hasCompletedOnboarding)
             .preferredColorScheme(theme.statusBarScheme)
             .tint(Cartoon.ink)
+            // The widget passes along its picture, so the app opens matching it.
+            .onOpenURL { url in
+                if let shown = CartoonTheme(url: url) { themeIndex = shown.rawValue }
+            }
             // Swap pictures on the way out, so the new one is ready when the app is next opened.
             .onChange(of: scenePhase) { _, phase in if phase == .background { CartoonTheme.advance() } }
         }

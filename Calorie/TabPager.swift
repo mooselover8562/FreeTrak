@@ -13,11 +13,6 @@ final class PagerPosition {
     var progress: CGFloat = 0
 }
 
-extension EnvironmentValues {
-    /// False while a page is completely off to the side, so it can stop animating.
-    @Entry var isPageVisible = true
-}
-
 struct TabPager<Today: View, Weight: View>: View {
     @Binding var tab: AppTab
     let position: PagerPosition

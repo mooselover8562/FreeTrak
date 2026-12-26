@@ -3,6 +3,7 @@
 //  Calorie
 //
 //  The 1930s cartoon look: color schemes, lettering and wobbly ink outlines.
+//  Shared with the widget.
 //
 
 import SwiftUI
@@ -23,6 +24,22 @@ enum CartoonTheme: Int, CaseIterable {
     static func advance() {
         let defaults = UserDefaults.standard
         defaults.set(CartoonTheme(index: defaults.integer(forKey: storageKey) + 1).rawValue, forKey: storageKey)
+    }
+
+    /// The picture the widget shows in a given hour. It moves on every hour.
+    static func forHour(of date: Date) -> CartoonTheme {
+        // Counted in local time, since some time zones are half an hour off.
+        let local = date.timeIntervalSinceReferenceDate + Double(TimeZone.current.secondsFromGMT(for: date))
+        return CartoonTheme(index: Int(local / 3600))
+    }
+
+    /// Sent by the widget when it's tapped, so the app opens on the same picture.
+    var url: URL { URL(string: "freetrak://theme/\(rawValue)")! }
+
+    init?(url: URL) {
+        guard url.scheme == "freetrak", url.host() == "theme", let index = Int(url.lastPathComponent),
+              let theme = CartoonTheme(rawValue: index) else { return nil }
+        self = theme
     }
 
     struct Palette {
@@ -239,13 +256,15 @@ struct InkNumber: View {
             let glyphs = Self.path(text, size: size, tracking: 6)
             let bounds = glyphs.boundingRect
             guard bounds.width > 0 else { return }
-            let scale = min((canvas.width - 20) / bounds.width, (canvas.height - 18) / bounds.height)
+            // Thin outlines, as in the widget, get a shallower shadow and less room around them.
+            let depth = min(outline / 7, 1)
+            let scale = min((canvas.width - 20 * depth) / bounds.width, (canvas.height - 18 * depth) / bounds.height)
             let place = CGAffineTransform(translationX: -bounds.midX, y: -bounds.midY)
                 .concatenating(CGAffineTransform(scaleX: scale, y: scale))
-                .concatenating(CGAffineTransform(translationX: canvas.width / 2 - 2, y: canvas.height / 2 - 3))
+                .concatenating(CGAffineTransform(translationX: canvas.width / 2 - 2 * depth, y: canvas.height / 2 - 3 * depth))
             let shape = glyphs.applying(place).wobbled()
             let outline = StrokeStyle(lineWidth: outline, lineJoin: .round)
-            let shadow = shape.offsetBy(dx: 4, dy: 6)
+            let shadow = shape.offsetBy(dx: 4 * depth, dy: 6 * depth)
             context.stroke(shadow, with: .color(Cartoon.ink), style: outline)
             context.fill(shadow, with: .color(Cartoon.ink))
             context.stroke(shape, with: .color(Cartoon.ink), style: outline)
@@ -320,6 +339,11 @@ extension ButtonStyle where Self == CartoonPressStyle {
     static var cartoonPress: CartoonPressStyle { CartoonPressStyle() }
 }
 
+extension EnvironmentValues {
+    /// False while a page is completely off to the side, so it can stop animating.
+    @Entry var isPageVisible = true
+}
+
 /// Sunburst behind everything. Its rays turn slowly unless paused or Reduce Motion is on.
 struct Sunburst: View {
     let palette: CartoonTheme.Palette
@@ -334,11 +358,17 @@ struct Sunburst: View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: isPaused || !isPageVisible || reduceMotion)) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
             let turn = time.truncatingRemainder(dividingBy: Self.period) / Self.period
-            rays(turnedBy: reduceMotion ? 0 : turn * .pi / 9)
+            StillSunburst(palette: palette, offset: reduceMotion ? 0 : turn * .pi / 9)
         }
     }
+}
 
-    private func rays(turnedBy offset: CGFloat) -> some View {
+/// The sunburst at one moment. Widgets use it as is.
+struct StillSunburst: View {
+    let palette: CartoonTheme.Palette
+    var offset: CGFloat = 0
+
+    var body: some View {
         Canvas { context, size in
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(palette.sky))
             let center = CGPoint(x: size.width / 2, y: size.height * 0.49)
@@ -359,12 +389,15 @@ struct Sunburst: View {
 
 /// A rolling hill with solid ground below it. The crest sits about 30 points below the top.
 struct Hill: Shape {
+    /// Scales the height of the crest, for small widgets.
+    var rise: CGFloat = 1
+
     func path(in rect: CGRect) -> Path {
         let w = rect.width / 390
         var path = Path()
-        path.move(to: CGPoint(x: -20 * w, y: 40))
-        path.addCurve(to: CGPoint(x: 200 * w, y: 28), control1: CGPoint(x: 60 * w, y: 0), control2: CGPoint(x: 130 * w, y: 18))
-        path.addCurve(to: CGPoint(x: 410 * w, y: 24), control1: CGPoint(x: 280 * w, y: 38), control2: CGPoint(x: 340 * w, y: 6))
+        path.move(to: CGPoint(x: -20 * w, y: 40 * rise))
+        path.addCurve(to: CGPoint(x: 200 * w, y: 28 * rise), control1: CGPoint(x: 60 * w, y: 0), control2: CGPoint(x: 130 * w, y: 18 * rise))
+        path.addCurve(to: CGPoint(x: 410 * w, y: 24 * rise), control1: CGPoint(x: 280 * w, y: 38 * rise), control2: CGPoint(x: 340 * w, y: 6 * rise))
         path.addLine(to: CGPoint(x: 410 * w, y: rect.height))
         path.addLine(to: CGPoint(x: -20 * w, y: rect.height))
         path.closeSubpath()

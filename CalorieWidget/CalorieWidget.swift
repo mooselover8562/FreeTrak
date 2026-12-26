@@ -47,10 +47,11 @@ struct TodaySnapshot: Codable {
 struct CalorieEntry: TimelineEntry {
     let date: Date
     let snapshot: TodaySnapshot
+    /// Changes every hour.
+    var theme: CartoonTheme { .forHour(of: date) }
+    /// Share of the day's calories still to eat.
+    var left: Double { snapshot.goal > 0 ? Double(remaining) / Double(snapshot.goal) : 0 }
     var remaining: Int { snapshot.goal - snapshot.calories }
-    var progress: Double {
-        snapshot.goal > 0 ? min(Double(snapshot.calories) / Double(snapshot.goal), 1) : 0
-    }
     var isOver: Bool { remaining < 0 }
 
     /// Calories, protein, carbs, fat: outermost first.
@@ -79,21 +80,20 @@ struct Provider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (CalorieEntry) -> Void) {
-        completion(context.isPreview ? placeholder(in: context) : currentEntry())
+        completion(context.isPreview ? placeholder(in: context) : currentEntry(at: .now))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<CalorieEntry>) -> Void) {
-        let now = Date.now
+        // One entry an hour, each with the next picture. Hours after midnight start from zero,
+        // even if the app isn't opened.
         let calendar = Calendar.current
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!
-        let current = currentEntry(at: now)
-
-        // Show today's totals now, then reset to zero at midnight even if the app isn't opened.
-        let midnight = CalorieEntry(date: tomorrow, snapshot: current.snapshot.reset(to: tomorrow))
-        completion(Timeline(entries: [current, midnight], policy: .atEnd))
+        let now = Date.now
+        let hour = calendar.dateInterval(of: .hour, for: now)?.start ?? now
+        let dates = [now] + (1...12).compactMap { calendar.date(byAdding: .hour, value: $0, to: hour) }
+        completion(Timeline(entries: dates.map(currentEntry), policy: .atEnd))
     }
 
-    private func currentEntry(at date: Date = .now) -> CalorieEntry {
+    private func currentEntry(at date: Date) -> CalorieEntry {
         let saved = TodaySnapshot.load() ?? TodaySnapshot(date: date, calories: 0, goal: 2000,
                                                           protein: 0, carbs: 0, fat: 0)
         // Totals saved on an earlier day don't count toward today.
@@ -102,25 +102,14 @@ struct Provider: TimelineProvider {
     }
 }
 
-// MARK: - Theme (mirrors Theme.swift in the app)
+// MARK: - Lock screen rings
 
 enum WidgetTheme {
-    static let ink = Color(hex: 0x1C1C1E)
-    static let muted = Color(hex: 0x808A99)
     static let calories = Color(hex: 0x2F7BFF)
     static let protein = Color(hex: 0x5EE3FF)
     static let carbs = Color(hex: 0x6E6BFF)
-    static let carbsText = Color(hex: 0x8E8BFF)
     static let fat = Color(hex: 0xB9C4FF)
     static let over = Color(hex: 0xFF9F43)
-}
-
-extension Color {
-    init(hex: UInt32) {
-        self.init(red: Double((hex >> 16) & 0xFF) / 255,
-                  green: Double((hex >> 8) & 0xFF) / 255,
-                  blue: Double(hex & 0xFF) / 255)
-    }
 }
 
 struct RingValue {
@@ -128,7 +117,7 @@ struct RingValue {
     var color: Color
 }
 
-/// Concentric rings, outermost first. Mirrors MacroRings in the app.
+/// Concentric rings, outermost first.
 struct MacroRings: View {
     let rings: [RingValue]
     var lineWidth: CGFloat = 10
@@ -156,85 +145,6 @@ struct MacroRings: View {
     }
 }
 
-// MARK: - Views
-
-struct SmallCalorieView: View {
-    let entry: CalorieEntry
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Three rings fit the small size; fat is on the medium widget and in the app.
-            MacroRings(rings: Array(entry.rings.prefix(3)), lineWidth: 11)
-                .frame(width: 76, height: 76)
-            Spacer(minLength: 4)
-            Text("\(abs(entry.remaining))")
-                .font(.system(size: 34, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(entry.isOver ? WidgetTheme.over : .white)
-                .minimumScaleFactor(0.6)
-                .lineLimit(1)
-            Text(entry.isOver ? "kcal over" : "kcal left")
-                .font(.caption2)
-                .foregroundStyle(WidgetTheme.muted)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-    }
-}
-
-struct MediumCalorieView: View {
-    let entry: CalorieEntry
-
-    var body: some View {
-        HStack(spacing: 16) {
-            MacroRings(rings: entry.rings, lineWidth: 10)
-                .frame(width: 118, height: 118)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(abs(entry.remaining))")
-                    .font(.system(size: 44, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(entry.isOver ? WidgetTheme.over : .white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                Text(entry.isOver ? "kcal over \(entry.snapshot.goal)" : "kcal left of \(entry.snapshot.goal)")
-                    .font(.caption2)
-                    .foregroundStyle(WidgetTheme.muted)
-                    .padding(.bottom, 8)
-                HStack(spacing: 12) {
-                    MacroValue(label: "P", grams: entry.snapshot.protein, color: WidgetTheme.protein)
-                    MacroValue(label: "C", grams: entry.snapshot.carbs, color: WidgetTheme.carbsText)
-                    MacroValue(label: "F", grams: entry.snapshot.fat, color: WidgetTheme.fat)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-    }
-}
-
-struct MacroValue: View {
-    let label: String
-    let grams: Double
-    let color: Color
-
-    var body: some View {
-        Text("\(label) \(Int(grams.rounded()))")
-            .font(.system(.caption, design: .rounded).weight(.semibold))
-            .foregroundStyle(color)
-    }
-}
-
-struct CalorieWidgetEntryView: View {
-    @Environment(\.widgetFamily) private var family
-    let entry: CalorieEntry
-
-    var body: some View {
-        switch family {
-        case .systemMedium: MediumCalorieView(entry: entry)
-        default: SmallCalorieView(entry: entry)
-        }
-    }
-}
-
 // MARK: - Widget
 
 struct CalorieWidget: Widget {
@@ -242,26 +152,30 @@ struct CalorieWidget: Widget {
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: Provider()) { entry in
-            CalorieWidgetEntryView(entry: entry)
-                .containerBackground(WidgetTheme.ink, for: .widget)
+            CartoonWidgetView(entry: entry)
+                .widgetURL(entry.theme.url)
         }
         .configurationDisplayName("Daily Calories")
-        .description("See how close you are to today's calorie goal.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .description("Calories left today, with a new picture every hour.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .contentMarginsDisabled()
     }
 }
 
 #Preview(as: .systemSmall) {
     CalorieWidget()
 } timeline: {
-    CalorieEntry(date: .now, snapshot: .sample)
-    CalorieEntry(date: .now, snapshot: TodaySnapshot(date: .now, calories: 2240, goal: 2000,
-                                                     protein: 120, carbs: 210, fat: 80,
-                                                     proteinGoal: 140, carbsGoal: 250, fatGoal: 70))
+    for hour in 0..<5 { CalorieEntry(date: .now + Double(hour) * 3600, snapshot: .sample) }
 }
 
 #Preview(as: .systemMedium) {
     CalorieWidget()
 } timeline: {
-    CalorieEntry(date: .now, snapshot: .sample)
+    for hour in 0..<5 { CalorieEntry(date: .now + Double(hour) * 3600, snapshot: .sample) }
+}
+
+#Preview(as: .systemLarge) {
+    CalorieWidget()
+} timeline: {
+    for hour in 0..<5 { CalorieEntry(date: .now + Double(hour) * 3600, snapshot: .sample) }
 }

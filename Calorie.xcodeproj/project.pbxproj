@@ -68,11 +68,26 @@
 			);
 			target = BA4B993330B5221600F983B2 /* CalorieWidgetExtension */;
 		};
+		BA7C100130F0000100A1B2C3 /* Exceptions for "Calorie" folder in "CalorieWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Cartoon.swift,
+				CartoonArt.swift,
+				"Fonts/OleoScript-Bold.ttf",
+				"Fonts/OleoScript-Regular.ttf",
+				"Fonts/Ranchers-Regular.ttf",
+				Theme.swift,
+			);
+			target = BA4B993330B5221600F983B2 /* CalorieWidgetExtension */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		BA38522C308263A3001DDF7E /* Calorie */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				BA7C100130F0000100A1B2C3 /* Exceptions for "Calorie" folder in "CalorieWidgetExtension" target */,
+			);
 			path = Calorie;
 			sourceTree = "<group>";
 		};
