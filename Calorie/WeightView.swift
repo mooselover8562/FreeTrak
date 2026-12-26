@@ -73,8 +73,6 @@ struct WeightView: View {
                         chart
                     }
                 } else {
-                    CartoonTitle(text: "Step right up!")
-                        .containerValue(\.isBareRow, true)
                     Section {
                         CartoonNotice(symbol: "scalemass.fill", title: "No weigh-ins yet",
                                       text: "Log your weight each night to see your trend.")

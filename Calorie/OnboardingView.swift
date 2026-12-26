@@ -30,7 +30,7 @@ struct OnboardingView: View {
                 case .welcome: welcome
                 case .aboutYou: page("About you") { ProfileFields() }
                 case .goal: page("Your goal") { WeightGoalFields() }
-                case .activity: page("How active?") { ActivityFields() }
+                case .activity: page("Activity") { ActivityFields() }
                 case .target: targetStep
                 case .photo: photoStep
                 }
@@ -133,14 +133,14 @@ struct OnboardingView: View {
                 .accessibilityHidden(true)
                 .containerValue(\.isBareRow, true)
             Section {
-                FeatureRow(symbol: "camera.fill", title: "Snap a photo",
+                FeatureRow(symbol: "camera.fill", title: "Take a photo",
                            detail: "Get calories and macros from a picture")
-                FeatureRow(symbol: "text.bubble.fill", title: "Describe it",
+                FeatureRow(symbol: "text.bubble.fill", title: "Describe a meal",
                            detail: "Type what you ate, like “two eggs and toast”")
                 FeatureRow(symbol: "barcode", title: "Scan a barcode",
                            detail: "Exact nutrition for packaged food")
                 FeatureRow(symbol: "bolt.fill", title: "Quick add",
-                           detail: "Just punch in a number")
+                           detail: "Type in a number")
             } footer: {
                 Text("Let's set your daily goal. It takes about a minute.")
             }
@@ -166,7 +166,7 @@ struct OnboardingView: View {
     }
 
     private var photoStep: some View {
-        page("Snap a meal") {
+        page("Photo logging") {
             Section {
                 Text("Snap a photo or describe a meal to log it. To keep FreeTrak free, this uses your own free Google key.")
                     .font(Cartoon.finePrint)

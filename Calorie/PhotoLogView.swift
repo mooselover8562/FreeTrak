@@ -33,7 +33,7 @@ struct PhotoLogView: View {
     }
 
     private var analyzeForm: some View {
-        CartoonForm(subtitle: "Log a photo", title: "Looks tasty!", onClose: { dismiss() }) {
+        CartoonForm(subtitle: "Add food", title: "Photo", onClose: { dismiss() }) {
             // Overlaid on a fixed frame so a wide photo can't stretch the screen.
             Color.clear
                 .frame(height: 260)

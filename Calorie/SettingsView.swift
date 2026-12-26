@@ -11,7 +11,7 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            CartoonForm(subtitle: "Behind the counter", title: "Settings", onClose: { dismiss() }) {
+            CartoonForm(subtitle: "FreeTrak", title: "Settings", onClose: { dismiss() }) {
                 Section("Daily goal") {
                     GoalStepper(goal: $goal)
                     NavigationLink("Recalculate from body stats") { GoalCalculatorView() }

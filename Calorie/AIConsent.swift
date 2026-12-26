@@ -47,7 +47,7 @@ struct AIConsentView: View {
 
     var body: some View {
         NavigationStack {
-            CartoonForm(subtitle: "Before you send", title: "Ask \(provider.companyName)?", onClose: { dismiss() }) {
+            CartoonForm(subtitle: "AI permission", title: "Send to \(provider.companyName)?", onClose: { dismiss() }) {
                 Section {
                     Point(icon: "photo.fill", title: "What's sent",
                           text: "The meal photo you take or choose, any details you type about it, and meal descriptions you type. Nothing else: not your name, profile, weight or history.")

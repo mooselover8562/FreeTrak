@@ -201,7 +201,7 @@ struct GoalCalculatorView: View {
     private var profile = StoredProfile()
 
     var body: some View {
-        CartoonForm(subtitle: "Daily goal", title: "Work it out") {
+        CartoonForm(subtitle: "Settings", title: "Daily goal") {
             ProfileFields()
             ActivityGoalFields()
             PlanBreakdownSection(plan: profile.plan)

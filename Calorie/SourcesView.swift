@@ -53,7 +53,7 @@ struct SourcesView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        CartoonForm(subtitle: "The fine print", title: "Sources", onClose: showsDoneButton ? { dismiss() } : nil) {
+        CartoonForm(subtitle: "FreeTrak", title: "Sources", onClose: showsDoneButton ? { dismiss() } : nil) {
             Section {
                 ForEach(HealthSources.all) { source in
                     Link(destination: source.url) {

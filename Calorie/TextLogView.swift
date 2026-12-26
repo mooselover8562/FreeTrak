@@ -36,7 +36,7 @@ struct TextLogView: View {
     }
 
     private var describeForm: some View {
-        CartoonForm(subtitle: "Describe a meal", title: "What did you eat?", onClose: { dismiss() }) {
+        CartoonForm(subtitle: "Add food", title: "Describe meal", onClose: { dismiss() }) {
             Section {
                 TextField("e.g. 2 scrambled eggs, a slice of sourdough with butter, and an oat milk latte",
                           text: $description, axis: .vertical)

@@ -97,7 +97,7 @@ struct CartoonDayLog: View {
             VStack(spacing: -7) {
                 InkNumber(text: abs(remaining).formatted(), color: isOver ? Cartoon.red : palette.number)
                     .frame(height: 110)
-                Text(isOver ? "Calories over!" : "Calories left!")
+                Text(isOver ? "Calories over" : "Calories left")
                     .font(Cartoon.display(20, relativeTo: .title3))
                     .kerning(1)
                     .foregroundStyle(isOver ? Cartoon.white : Cartoon.ink)

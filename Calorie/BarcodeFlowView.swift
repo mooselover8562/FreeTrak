@@ -32,7 +32,7 @@ struct BarcodeFlowView: View {
         if case .found(let product) = phase {
             productForm(product)
         } else {
-            CartoonForm(subtitle: "Scan a barcode", title: "Line it up!", onClose: { dismiss() }) {
+            CartoonForm(subtitle: "Add food", title: "Scan barcode", onClose: { dismiss() }) {
                 switch phase {
                 case .scanning where BarcodeScanner.isAvailable:
                     BarcodeScanner { code in lookup(code) }

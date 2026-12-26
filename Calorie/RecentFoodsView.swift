@@ -64,7 +64,7 @@ struct RecentFoodsView: View {
 
     var body: some View {
         NavigationStack {
-            CartoonForm(subtitle: "Recents and favorites", title: "The usual?", onClose: { dismiss() }) {
+            CartoonForm(subtitle: "Add food", title: "Recents", onClose: { dismiss() }) {
                 CartoonSearchField(prompt: "Search", text: $search)
                     .containerValue(\.isBareRow, true)
 
@@ -85,7 +85,7 @@ struct RecentFoodsView: View {
                 }
 
                 if !recentTemplates.isEmpty {
-                    Section("Lately") {
+                    Section("Recent") {
                         ForEach(recentTemplates, id: \.key) { template in
                             row(template, isFavorite: false)
                         }
