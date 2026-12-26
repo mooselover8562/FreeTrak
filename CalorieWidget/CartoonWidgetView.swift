@@ -82,8 +82,11 @@ struct CartoonWidgetView: View {
 
     // MARK: Pieces
 
+    /// Just the number while there are calories left. Over the goal, a sign says so.
     private func count(height: CGFloat, outline: CGFloat, sign: CGFloat) -> some View {
         let text = abs(entry.remaining).formatted()
+        // Without the sign, the number fills its space.
+        let height = entry.isOver ? height : height + sign * 1.3
         return VStack(spacing: -3) {
             if isFullColor {
                 InkNumber(text: text, color: entry.isOver ? Cartoon.red : palette.number, outline: outline)
@@ -96,19 +99,21 @@ struct CartoonWidgetView: View {
                     .frame(height: height)
                     .widgetAccentable()
             }
-            Text(entry.isOver ? "Calories over" : "Calories left")
-                .font(Cartoon.display(sign))
-                .kerning(0.5)
-                .foregroundStyle(!isFullColor || entry.isOver ? Cartoon.white : Cartoon.ink)
-                .padding(.horizontal, isFullColor ? sign * 0.6 : 0)
-                .padding(.vertical, isFullColor ? 1.5 : 0)
-                .background {
-                    if isFullColor {
-                        RoundedRectangle(cornerRadius: 4).fill(entry.isOver ? Cartoon.red : Cartoon.cream)
-                        RoundedRectangle(cornerRadius: 4).strokeBorder(Cartoon.ink, lineWidth: 2)
+            if entry.isOver {
+                Text("Calories over")
+                    .font(Cartoon.display(sign))
+                    .kerning(0.5)
+                    .foregroundStyle(Cartoon.white)
+                    .padding(.horizontal, isFullColor ? sign * 0.6 : 0)
+                    .padding(.vertical, isFullColor ? 1.5 : 0)
+                    .background {
+                        if isFullColor {
+                            RoundedRectangle(cornerRadius: 4).fill(Cartoon.red)
+                            RoundedRectangle(cornerRadius: 4).strokeBorder(Cartoon.ink, lineWidth: 2)
+                        }
                     }
-                }
-                .rotationEffect(.degrees(isFullColor ? -2 : 0))
+                    .rotationEffect(.degrees(isFullColor ? -2 : 0))
+            }
         }
     }
 
