@@ -26,16 +26,50 @@ struct ScannedProduct {
     }
 }
 
-/// Barcode lookups against Open Food Facts (free, no API key).
+/// Barcode and brand lookups against Open Food Facts (free, no API key).
 enum FoodDatabase {
+    private static func request(_ url: URL) -> URLRequest {
+        var request = URLRequest(url: url, timeoutInterval: 20)
+        request.setValue("FreeTrak-iOS/1.0 (personal use)", forHTTPHeaderField: "User-Agent")
+        return request
+    }
+
+    /// Packaged foods matching the text. Entries without usable nutrition and repeats are left out.
+    static func search(_ text: String) async throws -> [FoodItem] {
+        // The service reads punctuation as search operators, so send plain words only.
+        let words = text.replacingOccurrences(of: "['’]", with: "", options: .regularExpression)
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+            .map { $0.lowercased() }
+        guard !words.isEmpty else { return [] }
+
+        var components = URLComponents(string: "https://search.openfoodfacts.org/search")!
+        components.queryItems = [
+            URLQueryItem(name: "q", value: words.joined(separator: " ")),
+            URLQueryItem(name: "page_size", value: "60"),
+            URLQueryItem(name: "fields", value: "code,product_name,brands,serving_size,serving_quantity,nutriments"),
+        ]
+        let (data, response) = try await URLSession.shared.data(for: request(components.url!))
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        return foodItems(fromSearch: data)
+    }
+
+    static func foodItems(fromSearch data: Data) -> [FoodItem] {
+        guard let hits = try? JSONDecoder().decode(OFFSearchResponse.self, from: data).hits else { return [] }
+        var seen = Set<String>()
+        // Listings with a serving size are more useful, so they come first and win over repeats.
+        return hits.enumerated()
+            .compactMap { index, hit in hit.foodItem.map { (index: index, item: $0) } }
+            .sorted { ($0.item.portions.isEmpty ? 1 : 0, $0.index) < ($1.item.portions.isEmpty ? 1 : 0, $1.index) }
+            .filter { seen.insert($0.item.fullName.lowercased() + "|\(Int(($0.item.kcalPer100g / 10).rounded()))").inserted }
+            .map(\.item)
+    }
+
     static func lookup(barcode: String) async throws -> ScannedProduct? {
         var components = URLComponents(string: "https://world.openfoodfacts.org/api/v2/product/\(barcode).json")!
         components.queryItems = [URLQueryItem(name: "fields",
                                               value: "product_name,brands,serving_size,serving_quantity,nutriments")]
-        var request = URLRequest(url: components.url!)
-        request.setValue("FreeTrak-iOS/1.0 (personal use)", forHTTPHeaderField: "User-Agent")
-
-        let (data, _) = try await URLSession.shared.data(for: request)
+        let (data, _) = try await URLSession.shared.data(for: request(components.url!))
         let response = try JSONDecoder().decode(OFFResponse.self, from: data)
         guard response.status == 1, let product = response.product else { return nil }
 
@@ -68,7 +102,12 @@ nonisolated private struct OFFResponse: Decodable {
     let product: OFFProduct?
 }
 
+nonisolated private struct OFFSearchResponse: Decodable {
+    let hits: [OFFProduct]
+}
+
 nonisolated private struct OFFProduct: Decodable {
+    let code: String?
     let productName: String?
     let brands: String?
     let servingSize: String?
@@ -76,17 +115,41 @@ nonisolated private struct OFFProduct: Decodable {
     let nutriments: OFFNutriments
 
     enum CodingKeys: String, CodingKey {
-        case productName = "product_name", brands, servingSize = "serving_size"
+        case code, productName = "product_name", brands, servingSize = "serving_size"
         case servingQuantity = "serving_quantity", nutriments
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         productName = try? c.decode(String.self, forKey: .productName)
-        brands = try? c.decode(String.self, forKey: .brands)
+        code = try? c.decode(String.self, forKey: .code)
+        // Product pages give "Brand, Other"; search gives ["xx:Brand", "xx:Other"].
+        brands = (try? c.decode(String.self, forKey: .brands))
+            ?? (try? c.decode([String].self, forKey: .brands))?.first?
+                .replacingOccurrences(of: "^[a-z]{2}:", with: "", options: .regularExpression)
         servingSize = try? c.decode(String.self, forKey: .servingSize)
         servingQuantity = c.lenientDouble(.servingQuantity)
         nutriments = (try? c.decode(OFFNutriments.self, forKey: .nutriments)) ?? OFFNutriments()
+    }
+
+    /// Nil when the listing has no name or its nutrition can't be right.
+    var foodItem: FoodItem? {
+        guard let code,
+              let name = productName?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty,
+              let kcal = nutriments.kcal ?? nutriments.kj.map({ $0 / 4.184 }), (0...902).contains(kcal)
+        else { return nil }
+        let protein = nutriments.protein ?? 0, carbs = nutriments.carbs ?? 0, fat = nutriments.fat ?? 0
+        guard [protein, carbs, fat].allSatisfy({ (0...100).contains($0) }) else { return nil }
+
+        let brand = brands?.components(separatedBy: ",").first?.trimmingCharacters(in: .whitespaces)
+        var portions: [FoodItem.Portion] = []
+        if let grams = servingQuantity, grams > 0 {
+            portions = [FoodItem.Portion(name: "1 serving", grams: grams)]
+        }
+        return FoodItem(id: "off-" + code, name: name,
+                        brand: brand.flatMap { $0.isEmpty ? nil : $0 == $0.lowercased() ? $0.capitalized : $0 },
+                        kcalPer100g: kcal, proteinPer100g: protein, carbsPer100g: carbs, fatPer100g: fat,
+                        portions: portions)
     }
 }
 
@@ -98,7 +161,7 @@ nonisolated private struct OFFNutriments: Decodable {
     var fat: Double?
 
     enum CodingKeys: String, CodingKey {
-        case kcal = "energy-kcal_100g", kj = "energy_100g"
+        case kcal = "energy-kcal_100g", kj = "energy_100g", searchKj = "energy-kj_100g"
         case protein = "proteins_100g", carbs = "carbohydrates_100g", fat = "fat_100g"
     }
 
@@ -107,7 +170,7 @@ nonisolated private struct OFFNutriments: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         kcal = c.lenientDouble(.kcal)
-        kj = c.lenientDouble(.kj)
+        kj = c.lenientDouble(.kj) ?? c.lenientDouble(.searchKj)
         protein = c.lenientDouble(.protein)
         carbs = c.lenientDouble(.carbs)
         fat = c.lenientDouble(.fat)

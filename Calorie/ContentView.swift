@@ -11,15 +11,16 @@ import PhotosUI
 
 /// The ways to add food, offered by the + button beside the tab bar.
 enum AddAction: Equatable {
-    case recents, quickAdd, scan, describe, camera, library
+    case recents, search, quickAdd, scan, describe, camera, library
 }
 
 private enum ActiveSheet: Identifiable {
-    case photo(UIImage), text, barcode, quickLog, settings, recents, calendar, edit(FoodEntry)
+    case photo(UIImage), text, search, barcode, quickLog, settings, recents, calendar, edit(FoodEntry)
     var id: String {
         switch self {
         case .photo: "photo"
         case .text: "text"
+        case .search: "search"
         case .barcode: "barcode"
         case .quickLog: "quickLog"
         case .settings: "settings"
@@ -76,6 +77,7 @@ struct ContentView: View {
                 switch sheet {
                 case .photo(let image): PhotoLogView(image: image)
                 case .text: TextLogView()
+                case .search: FoodSearchView()
                 case .barcode: BarcodeFlowView()
                 case .quickLog: QuickLogView()
                 case .settings: SettingsView()
@@ -114,6 +116,7 @@ struct ContentView: View {
             addRequest = nil
             switch action {
             case .recents: activeSheet = .recents
+            case .search: activeSheet = .search
             case .quickAdd: activeSheet = .quickLog
             case .scan: activeSheet = .barcode
             case .describe: activeSheet = .text
@@ -156,6 +159,7 @@ struct AddFoodButton: View {
     var body: some View {
         Menu {
             Button("Recents and Favorites", systemImage: "clock.arrow.circlepath") { request = .recents }
+            Button("Search Foods", systemImage: "magnifyingglass") { request = .search }
             Button("Quick Add Calories", systemImage: "bolt") { request = .quickAdd }
             Button("Scan Barcode", systemImage: "barcode.viewfinder") { request = .scan }
             Button("Describe a Meal", systemImage: "text.bubble") { request = .describe }

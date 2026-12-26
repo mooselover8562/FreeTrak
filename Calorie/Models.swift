@@ -7,7 +7,7 @@ import Foundation
 import SwiftData
 
 enum EntrySource: String, Codable {
-    case photo, barcode, quick, text
+    case photo, barcode, quick, text, search
 
     var symbol: String {
         switch self {
@@ -15,6 +15,7 @@ enum EntrySource: String, Codable {
         case .barcode: "barcode"
         case .quick: "bolt.fill"
         case .text: "text.bubble.fill"
+        case .search: "fork.knife"
         }
     }
 }
