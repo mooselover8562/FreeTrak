@@ -48,45 +48,55 @@ struct CartoonWidgetView: View {
     // MARK: Sizes
 
     private var small: some View {
-        VStack(spacing: 3) {
-            count(height: 48, outline: 5, sign: 12)
-            art
-        }
-        .padding(.top, 9)
-        .padding(.bottom, 10)
-        .padding(.horizontal, 10)
+        countAboveArt(height: 60, gap: 8, outline: 5, sign: 12)
+            .padding(.bottom, 10)
+            .padding(.horizontal, 10)
     }
 
     private var medium: some View {
         HStack(spacing: 10) {
             art.frame(width: 118)
+                .padding(.top, 11)
             VStack(spacing: 0) {
-                count(height: 52, outline: 5, sign: 12)
-                Spacer(minLength: 4)
+                count(height: 64, outline: 5, sign: 12)
+                    .frame(maxHeight: .infinity)
                 macros(character: 32, label: 12, spacing: 12, showsGrams: false)
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 11)
+        .padding(.bottom, 11)
     }
 
     private var large: some View {
         VStack(spacing: 4) {
-            count(height: 74, outline: 7, sign: 16)
-            art
+            countAboveArt(height: 92, gap: 14, outline: 7, sign: 16)
             macros(character: 48, label: 15, spacing: 20, showsGrams: true)
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 14)
+        .padding(.bottom, 14)
     }
 
     // MARK: Pieces
 
+    /// The picture with the count centered between the widget's top edge and the top of the drawing.
+    private func countAboveArt(height: CGFloat, gap: CGFloat, outline: CGFloat, sign: CGFloat) -> some View {
+        GeometryReader { geometry in
+            let size = geometry.size
+            let artHeight = max(size.height - height - gap * 2, 1)
+            // Some drawings start lower in their frame than others.
+            let scale = min(size.width / CartoonArt.frame.width, artHeight / CartoonArt.frame.height)
+            let space = size.height - scale * (CartoonArt.frame.maxY - entry.theme.artTop)
+            art.frame(height: artHeight)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+            count(height: height, outline: outline, sign: sign)
+                .frame(width: size.width, height: space)
+        }
+    }
+
     /// Just the number while there are calories left. Over the goal, a sign says so.
     private func count(height: CGFloat, outline: CGFloat, sign: CGFloat) -> some View {
         let text = abs(entry.remaining).formatted()
-        // Without the sign, the number fills its space.
-        let height = entry.isOver ? height : height + sign * 1.3
+        let height = entry.isOver ? height - sign * 1.2 : height
         return VStack(spacing: -3) {
             if isFullColor {
                 InkNumber(text: text, color: entry.isOver ? Cartoon.red : palette.number, outline: outline)
@@ -215,6 +225,19 @@ private struct WidgetBackdrop: View {
             }
             .frame(width: size.width, height: size.height)
             .clipped()
+        }
+    }
+}
+
+private extension CartoonTheme {
+    /// Where each drawing's topmost line sits, in the design's coordinates.
+    var artTop: CGFloat {
+        switch self {
+        case .pie: 256
+        case .donuts: 244
+        case .gumballs: 231
+        case .milkshake: 230
+        case .orange: 260
         }
     }
 }
