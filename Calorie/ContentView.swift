@@ -49,7 +49,7 @@ struct ContentView: View {
     }
 
     var body: some View {
-        RetroDayLog(day: day, today: today, activeSheet: $activeSheet) { day = today }
+        CleanDayLog(day: day, today: today, activeSheet: $activeSheet) { day = today }
         .background { TodayWidgetSync(today: today).id(today) }
         .sheet(item: $activeSheet) { sheet in
             Group {
@@ -131,13 +131,13 @@ struct AddFoodButton: View {
         } label: {
             Image(systemName: "plus")
                 .font(.system(size: 23, weight: .semibold))
-                .foregroundStyle(Retro.white)
+                .foregroundStyle(Clean.onPrimary)
                 .rotationEffect(.degrees(isOpen ? 45 : 0))
                 .frame(width: 58, height: 58)
-                .retroCard(fill: Retro.red, radius: 29)
+                .cleanCard(fill: Clean.primary, radius: 29)
                 .contentShape(.circle)
         }
-        .buttonStyle(.retroPress)
+        .buttonStyle(.cleanPress)
         .accessibilityLabel(isOpen ? "Close Menu" : "Add Food")
     }
 }

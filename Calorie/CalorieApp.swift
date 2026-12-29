@@ -36,13 +36,13 @@ struct CalorieApp: App {
                         ContentView(addRequest: $addRequest)
                     } weight: {
                         WeightView()
-                            .contentMargins(.bottom, RetroTabBar.height + 18, for: .scrollContent)
+                            .contentMargins(.bottom, CleanTabBar.height + 18, for: .scrollContent)
                     }
                     .accessibilityHidden(isAddMenuOpen)
                     .sensoryFeedback(.selection, trigger: tab)
                     .overlay {
                         GeometryReader { geometry in
-                            let barPadding = RetroTabBar.bottomPadding - geometry.safeAreaInsets.bottom
+                            let barPadding = CleanTabBar.bottomPadding - geometry.safeAreaInsets.bottom
                             TabBarFade()
                                 .frame(maxHeight: .infinity, alignment: .bottom)
                                 .ignoresSafeArea()
@@ -60,11 +60,11 @@ struct CalorieApp: App {
                                     closeAddMenu()
                                 }
                                 .transition(reduceMotion ? .opacity : .scale(scale: 0.1, anchor: .bottomTrailing).combined(with: .opacity))
-                                .padding(.trailing, Retro.margin)
-                                .padding(.bottom, barPadding + RetroTabBar.height + 14)
+                                .padding(.trailing, Clean.margin)
+                                .padding(.bottom, barPadding + CleanTabBar.height + 14)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                             }
-                            RetroTabBar(tab: $tab, position: pagerPosition, isAddMenuOpen: $isAddMenuOpen)
+                            CleanTabBar(tab: $tab, position: pagerPosition, isAddMenuOpen: $isAddMenuOpen)
                                 // Measured from the bottom edge of the screen, not from the home indicator.
                                 .padding(.bottom, barPadding)
                                 .frame(maxHeight: .infinity, alignment: .bottom)
@@ -76,7 +76,7 @@ struct CalorieApp: App {
                 }
             }
             .animation(.default, value: hasCompletedOnboarding)
-            .tint(Retro.ink)
+            .tint(Clean.ink)
         }
         .modelContainer(for: [FoodEntry.self, WeightEntry.self, SavedFood.self])
     }

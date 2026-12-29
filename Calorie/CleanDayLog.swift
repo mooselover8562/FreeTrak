@@ -1,5 +1,5 @@
 //
-//  RetroDayLog.swift
+//  CleanDayLog.swift
 //  Calorie
 //
 //  The front screen: calories and macros left, with the day's meals below them.
@@ -8,7 +8,7 @@
 import SwiftUI
 import SwiftData
 
-struct RetroDayLog: View {
+struct CleanDayLog: View {
     @Environment(\.modelContext) private var context
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query private var entries: [FoodEntry]
@@ -17,7 +17,6 @@ struct RetroDayLog: View {
     @AppStorage(ProfileKey.weightKg) private var weightKg = 70.0
     // Read so the setup card disappears as soon as a provider is chosen.
     @AppStorage(AIProvider.selectionKey) private var providerRaw = AIProvider.gemini.rawValue
-    @ScaledMetric private var timeWidth: CGFloat = 78
 
     let day: Date
     let today: Date
@@ -51,18 +50,18 @@ struct RetroDayLog: View {
                         .padding(.bottom, 14)
                     CaloriesCard(eaten: totalCalories, goal: goal)
                         .animation(reduceMotion ? nil : .spring(duration: 0.8, bounce: 0.15), value: totalCalories)
-                        .padding(.bottom, Retro.gap)
+                        .padding(.bottom, Clean.gap)
                     macros
                         .animation(reduceMotion ? nil : .spring(duration: 0.8, bounce: 0.15), value: totalCalories)
-                        .padding(.bottom, Retro.gap)
+                        .padding(.bottom, Clean.gap)
                     if AIProvider.current.apiKey == nil { setupCard }
                     meals
                     // Room for the tab bar.
                     Color.clear
-                        .frame(height: RetroTabBar.height + RetroTabBar.bottomPadding + 24)
+                        .frame(height: CleanTabBar.height + CleanTabBar.bottomPadding + 24)
                         .accessibilityHidden(true)
                 }
-                .padding(.horizontal, Retro.margin)
+                .padding(.horizontal, Clean.margin)
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets())
@@ -73,13 +72,13 @@ struct RetroDayLog: View {
             .scrollContentBackground(.hidden)
             .scrollIndicators(.hidden)
             .ignoresSafeArea()
-            .background { Retro.body.ignoresSafeArea() }
+            .background { Clean.body.ignoresSafeArea() }
             // Keeps meals from showing behind the clock.
             .overlay(alignment: .top) {
-                Retro.body.frame(height: top).ignoresSafeArea().allowsHitTesting(false)
+                Clean.body.frame(height: top).ignoresSafeArea().allowsHitTesting(false)
             }
         }
-        .foregroundStyle(Retro.ink)
+        .foregroundStyle(Clean.ink)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
@@ -89,8 +88,8 @@ struct RetroDayLog: View {
         ZStack {
             Text(day, format: isToday ? .dateTime.weekday(.wide).month(.abbreviated).day()
                                       : .dateTime.weekday(.abbreviated).month(.abbreviated).day())
-                .font(Retro.display(19, relativeTo: .title3))
-                .foregroundStyle(Retro.print)
+                .font(.system(.title3, weight: .semibold))
+                .foregroundStyle(Clean.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .padding(.horizontal, isToday ? 56 : 116)
@@ -104,12 +103,12 @@ struct RetroDayLog: View {
                         onShowToday()
                     } label: {
                         Text("Today")
-                            .font(Retro.display(15))
+                            .font(.system(.subheadline, weight: .medium))
                             .padding(.horizontal, 12)
                             .frame(height: 34)
-                            .retroCard(radius: 17)
+                            .cleanCard(radius: 17)
                     }
-                    .buttonStyle(.retroPress)
+                    .buttonStyle(.cleanPress)
                 }
                 headerButton("Settings", symbol: "slider.horizontal.3") { activeSheet = .settings }
             }
@@ -122,9 +121,9 @@ struct RetroDayLog: View {
             Haptics.light()
             action()
         } label: {
-            RetroBadge(symbol: symbol, fill: Retro.panel, size: 46)
+            CleanBadge(symbol: symbol, fill: Clean.panel, size: 46)
         }
-        .buttonStyle(.retroPress)
+        .buttonStyle(.cleanPress)
         .accessibilityLabel(title)
     }
 
@@ -132,33 +131,39 @@ struct RetroDayLog: View {
 
     private var macros: some View {
         let goals = MacroGoals.recommended(calories: goal, weightKg: weightKg)
-        return HStack(spacing: Retro.gap) {
-            macro("Protein", total(\.protein), goals.protein)
-            macro("Carbs", total(\.carbs), goals.carbs)
-            macro("Fat", total(\.fat), goals.fat)
+        return HStack(spacing: Clean.gap) {
+            macro("Protein", total(\.protein), goals.protein, Clean.protein)
+            macro("Carbs", total(\.carbs), goals.carbs, Clean.carbs)
+            macro("Fat", total(\.fat), goals.fat, Clean.fat)
         }
     }
 
-    private func macro(_ label: String, _ value: Double, _ goal: Double) -> some View {
+    private func macro(_ label: String, _ value: Double, _ goal: Double, _ color: Color) -> some View {
         let grams = Int(goal.rounded()) - Int(value.rounded())
-        return VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(Retro.display(14, relativeTo: .subheadline))
+        return VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 4) {
+                Text(label).font(.system(.subheadline, weight: .medium))
+                Spacer(minLength: 0)
+                MacroRing(used: goal > 0 ? value / goal : 0, color: color)
+                    .frame(width: 30, height: 30)
+                    .padding(.trailing, -2)
+            }
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(abs(grams).formatted())
-                    .font(Retro.display(28, relativeTo: .title))
+                    .font(.system(.title, weight: .bold))
                     .contentTransition(.numericText(value: Double(grams)))
                 Text(grams >= 0 ? "g left" : "g over")
-                    .font(Retro.display(13, relativeTo: .footnote))
-                    .foregroundStyle(grams >= 0 ? Retro.dim : Retro.alert)
+                    .font(.system(.footnote, weight: .medium))
+                    .foregroundStyle(grams >= 0 ? Clean.dim : Clean.alert)
             }
-            DotGauge.macro(used: goal > 0 ? value / goal : 0).padding(.top, 6)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 13)
+        .padding(.horizontal, 13)
+        .padding(.top, 12)
+        .padding(.bottom, 13)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .retroCard()
+        .cleanCard()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label), \(Int(value.rounded())) of \(Int(goal.rounded())) grams")
     }
@@ -168,21 +173,21 @@ struct RetroDayLog: View {
     private var setupCard: some View {
         Button { open(.settings) } label: {
             HStack(spacing: 12) {
-                RetroBadge(symbol: "camera.fill").accessibilityHidden(true)
+                CleanBadge(symbol: "camera.fill").accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Turn on photo logging").font(Retro.display(17))
+                    Text("Turn on photo logging").font(.system(.body, weight: .semibold))
                     Text("Log a meal from a photo or a quick description. Setup takes about a minute.")
-                        .font(Retro.finePrint)
-                        .foregroundStyle(Retro.dim)
+                        .font(Clean.finePrint)
+                        .foregroundStyle(Clean.dim)
                 }
                 Spacer(minLength: 0)
             }
             .padding(14)
-            .retroCard()
+            .cleanCard()
             .contentShape(.rect)
         }
-        .buttonStyle(.retroPress)
-        .padding(.bottom, Retro.gap)
+        .buttonStyle(.cleanPress)
+        .padding(.bottom, Clean.gap)
     }
 
     /// One card made of separate rows, so each meal can still be swiped.
@@ -191,9 +196,9 @@ struct RetroDayLog: View {
         HStack {
             Text("Meals").accessibilityAddTraits(.isHeader)
             Spacer()
-            if !entries.isEmpty { Text("kcal").foregroundStyle(Retro.dim).accessibilityHidden(true) }
+            if !entries.isEmpty { Text("kcal").foregroundStyle(Clean.dim).accessibilityHidden(true) }
         }
-        .font(Retro.display(14, relativeTo: .subheadline))
+        .font(.system(.subheadline, weight: .medium))
         .padding(.horizontal, 20)
         .padding(.top, 15)
         .padding(.bottom, 9)
@@ -201,8 +206,8 @@ struct RetroDayLog: View {
 
         if entries.isEmpty {
             Text(isToday ? "Nothing logged yet. Tap + to add food." : "Nothing logged on this day.")
-                .font(Retro.display(16))
-                .foregroundStyle(Retro.dim)
+                .font(.system(.callout, weight: .semibold))
+                .foregroundStyle(Clean.dim)
                 .padding(.horizontal, 20)
                 .padding(.bottom, 18)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -211,7 +216,7 @@ struct RetroDayLog: View {
         ForEach(entries) { entry in
             let isFavorite = Favorites.contains(entry.template, in: favorites)
             Button { open(.edit(entry)) } label: { mealRow(entry, isFavorite: isFavorite) }
-                .buttonStyle(.retroPress)
+                .buttonStyle(.cleanPress)
                 .overlay(alignment: .top) { RowDivider().padding(.horizontal, 20) }
                 .padding(.bottom, entry.id == entries.last?.id ? 5 : 0)
                 .background { CardSlice(isBottom: entry.id == entries.last?.id) }
@@ -220,9 +225,9 @@ struct RetroDayLog: View {
                     Button(isFavorite ? "Unfavorite" : "Favorite", systemImage: isFavorite ? "star.slash" : "star.fill") {
                         Favorites.toggle(entry.template, in: favorites, context: context)
                     }
-                    .tint(Retro.dim)
+                    .tint(Clean.dim)
                     Button("Delete", systemImage: "trash", role: .destructive) { delete(entry) }
-                        .tint(Retro.red)
+                        .tint(Clean.alert)
                 }
                 .contextMenu {
                     Button(isToday ? "Log Again" : "Log Again Today", systemImage: "arrow.counterclockwise") {
@@ -240,34 +245,52 @@ struct RetroDayLog: View {
     }
 
     private func mealRow(_ entry: FoodEntry, isFavorite: Bool) -> some View {
-        HStack(spacing: 0) {
-            Text(entry.timestamp, format: .dateTime.hour().minute())
-                .font(Retro.display(13, relativeTo: .footnote))
-                .foregroundStyle(Retro.dim)
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text(entry.name)
+                        .font(.system(.callout, weight: .semibold))
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                    if isFavorite {
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Clean.dim)
+                            .accessibilityLabel("Favorite")
+                    }
+                }
+                HStack(spacing: 11) {
+                    Text(entry.timestamp, format: .dateTime.hour().minute()).foregroundStyle(Clean.dim)
+                    // Quick adds have no macros to show.
+                    if entry.protein + entry.carbs + entry.fat > 0 {
+                        macroDot(entry.protein, "protein", Clean.protein)
+                        macroDot(entry.carbs, "carbs", Clean.carbs)
+                        macroDot(entry.fat, "fat", Clean.fat)
+                    }
+                }
+                .font(.system(.footnote, weight: .medium))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .frame(width: timeWidth, alignment: .leading)
-            Text(entry.name)
-                .font(Retro.display(17))
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
-            if isFavorite {
-                Image(systemName: "star.fill")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Retro.dim)
-                    .padding(.leading, 6)
-                    .accessibilityLabel("Favorite")
             }
-            Spacer(minLength: 10)
+            Spacer(minLength: 0)
             Text(entry.calories.formatted())
-                .font(Retro.display(18))
+                .font(.system(.title3, weight: .bold))
                 .fixedSize()
                 .accessibilityLabel("\(entry.calories) calories")
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 9)
-        .frame(minHeight: 44)
+        .padding(.vertical, 10)
+        .frame(minHeight: 59)
         .contentShape(.rect)
+    }
+
+    private func macroDot(_ grams: Double, _ name: String, _ color: Color) -> some View {
+        HStack(spacing: 4) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text("\(Int(grams.rounded()))g")
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(Int(grams.rounded())) grams \(name)")
     }
 
     private func open(_ sheet: ActiveSheet) {
@@ -281,7 +304,7 @@ struct RetroDayLog: View {
     }
 }
 
-/// Calories left as a number over a field of dots. Each dot is a hundredth of the goal.
+/// Calories left as a big number over a bar that fills through the day.
 struct CaloriesCard: View {
     let eaten: Int
     let goal: Int
@@ -291,27 +314,27 @@ struct CaloriesCard: View {
         let isOver = left < 0
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(isOver ? "Calories over" : "Calories left").foregroundStyle(isOver ? Retro.alert : Retro.ink)
+                Text(isOver ? "Calories over" : "Calories left").foregroundStyle(isOver ? Clean.alert : Clean.ink)
                 Spacer()
-                Text("Goal \(goal.formatted())").foregroundStyle(Retro.dim)
+                Text("Goal \(goal.formatted())").foregroundStyle(Clean.dim)
             }
-            .font(Retro.display(14, relativeTo: .subheadline))
+            .font(.system(.subheadline, weight: .medium))
             Text(abs(left).formatted())
-                .font(.custom("Futura-Medium", fixedSize: 72))
-                .tracking(-2)
-                .foregroundStyle(isOver ? Retro.alert : Retro.number)
+                .font(.system(size: 66, weight: .bold))
+                .tracking(-2.5)
+                .foregroundStyle(isOver ? Clean.alert : Clean.ink)
                 .contentTransition(.numericText(value: Double(left)))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .frame(height: 74)
                 .padding(.leading, -3)
-            DotGauge(used: goal > 0 ? Double(eaten) / Double(goal) : 0)
-                .padding(.top, 9)
+            CalorieBar(used: goal > 0 ? Double(eaten) / Double(goal) : 0, fill: isOver ? Clean.alert : Clean.ink)
+                .padding(.top, 8)
         }
         .padding(.horizontal, 20)
         .padding(.top, 16)
-        .padding(.bottom, 18)
-        .retroCard()
+        .padding(.bottom, 21)
+        .cleanCard()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(abs(left).formatted()) calories \(isOver ? "over" : "left of") \(goal.formatted())")
     }
@@ -323,16 +346,27 @@ private struct CardSlice: View {
     var isBottom = false
 
     var body: some View {
-        UnevenRoundedRectangle(topLeadingRadius: isTop ? Retro.radius : 0, bottomLeadingRadius: isBottom ? Retro.radius : 0,
-                               bottomTrailingRadius: isBottom ? Retro.radius : 0, topTrailingRadius: isTop ? Retro.radius : 0,
+        // Drawn past the open ends then trimmed back, so the shadow runs unbroken from row to row.
+        let past: CGFloat = 40
+        UnevenRoundedRectangle(topLeadingRadius: isTop ? Clean.radius : 0, bottomLeadingRadius: isBottom ? Clean.radius : 0,
+                               bottomTrailingRadius: isBottom ? Clean.radius : 0, topTrailingRadius: isTop ? Clean.radius : 0,
                                style: .continuous)
-            .fill(Retro.panel)
+            .fill(Clean.panel)
+            .shadow(color: .black.opacity(0.055), radius: 9, y: 5)
+            .padding(.top, isTop ? 0 : -past)
+            .padding(.bottom, isBottom ? 0 : -past)
+            .mask {
+                Rectangle()
+                    .padding(.horizontal, -Clean.margin)
+                    .padding(.top, isTop ? -past : 0)
+                    .padding(.bottom, isBottom ? -past : 0)
+            }
     }
 }
 
 // MARK: - Tab bar
 
-struct RetroTabBar: View {
+struct CleanTabBar: View {
     static let height: CGFloat = 58
     static let bottomPadding: CGFloat = 26
 
@@ -341,13 +375,13 @@ struct RetroTabBar: View {
     @Binding var isAddMenuOpen: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let itemWidth: CGFloat = 98
+    private static let itemWidth: CGFloat = 94
 
     var body: some View {
         HStack {
             keys
                 .padding(5)
-                .retroCard(radius: 16)
+                .cleanCard(radius: Self.height / 2)
                 .accessibilityElement(children: .contain)
                 .accessibilityAddTraits(.isTabBar)
             Spacer()
@@ -360,13 +394,13 @@ struct RetroTabBar: View {
             .animation(reduceMotion ? nil : .snappy, value: tab)
         }
         .frame(height: Self.height)
-        .padding(.horizontal, Retro.margin)
+        .padding(.horizontal, Clean.margin)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
-    /// The red key slides along with the pages, following the finger. Lettering turns white where it passes.
+    /// The highlight slides along with the pages, following the finger. Lettering darkens where it passes.
     private var keys: some View {
-        let key = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        let key = Capsule()
             .frame(width: Self.itemWidth, height: 48)
             .offset(x: position.progress * Self.itemWidth)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -376,12 +410,12 @@ struct RetroTabBar: View {
         }
         .overlay {
             ZStack {
-                key.foregroundStyle(Retro.red)
+                key.foregroundStyle(Clean.soft)
                 HStack(spacing: 0) {
                     label("Today")
                     label("Weight")
                 }
-                .foregroundStyle(Retro.white)
+                .foregroundStyle(Clean.ink)
                 .mask { key }
             }
             .allowsHitTesting(false)
@@ -396,23 +430,23 @@ struct RetroTabBar: View {
                 isAddMenuOpen = false
             }
         } label: {
-            label(title).foregroundStyle(Retro.ink).contentShape(.rect)
+            label(title).foregroundStyle(Clean.dim).contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(tab == value ? .isSelected : [])
     }
 
     private func label(_ title: String) -> some View {
-        Text(title).font(Retro.display(17)).frame(width: Self.itemWidth, height: 48)
+        Text(title).font(.system(.body, weight: .semibold)).frame(width: Self.itemWidth, height: 48)
     }
 }
 
 /// Fades the page out behind the tab bar, so panels don't run into it.
 struct TabBarFade: View {
     var body: some View {
-        LinearGradient(stops: [.init(color: Retro.body.opacity(0), location: 0), .init(color: Retro.body, location: 0.3)],
+        LinearGradient(stops: [.init(color: Clean.body.opacity(0), location: 0), .init(color: Clean.body, location: 0.3)],
                        startPoint: .top, endPoint: .bottom)
-            .frame(height: RetroTabBar.height + RetroTabBar.bottomPadding + 34)
+            .frame(height: CleanTabBar.height + CleanTabBar.bottomPadding + 34)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }

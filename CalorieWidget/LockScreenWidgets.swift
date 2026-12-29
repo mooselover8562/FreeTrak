@@ -64,7 +64,7 @@ struct LockCaloriesView: View {
                     .widgetAccentable()
                 Text(entry.isOver ? "OVER" : "LEFT")
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Retro.dim)
+                    .foregroundStyle(Clean.dim)
             }
             .padding(.horizontal, 6)
         }
@@ -102,7 +102,7 @@ struct LockSummaryView: View {
                     .widgetAccentable()
                 Text(entry.isOver ? "kcal over" : "kcal left")
                     .font(.caption)
-                    .foregroundStyle(Retro.dim)
+                    .foregroundStyle(Clean.dim)
             }
             Spacer(minLength: 0)
         }

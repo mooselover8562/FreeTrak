@@ -16,24 +16,24 @@ struct AIErrorSection: View {
             if let aiError, aiError.isLimit, let provider = aiError.provider {
                 VStack(alignment: .leading, spacing: 6) {
                     Label("Limit Reached", systemImage: "gauge.with.dots.needle.100percent")
-                        .font(Retro.display(17))
-                        .foregroundStyle(Retro.alert)
+                        .font(.system(.body, weight: .semibold))
+                        .foregroundStyle(Clean.alert)
                     Text(aiError.localizedDescription)
-                        .font(Retro.finePrint)
+                        .font(Clean.finePrint)
                     Text("You can still log this meal with Scan or Quick Log.")
-                        .font(Retro.finePrint)
-                        .foregroundStyle(Retro.dim)
+                        .font(Clean.finePrint)
+                        .foregroundStyle(Clean.dim)
                 }
                 Link("Open \(provider.displayName) Billing", destination: provider.billingURL)
             } else {
                 Label(error.localizedDescription, systemImage: "exclamationmark.triangle.fill")
-                    .font(Retro.finePrint)
-                    .foregroundStyle(Retro.alert)
+                    .font(Clean.finePrint)
+                    .foregroundStyle(Clean.alert)
             }
             switch aiError {
             case .notConnected, .invalidKey:
                 Button("Open Settings", action: onOpenSettings)
-                    .buttonStyle(RetroRowStyle(showsChevron: true))
+                    .buttonStyle(CleanRowStyle(showsChevron: true))
             default:
                 EmptyView()
             }

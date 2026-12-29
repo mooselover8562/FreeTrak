@@ -57,11 +57,11 @@ struct WeightView: View {
 
     var body: some View {
         NavigationStack {
-            RetroForm(subtitle: "Weight") {
+            CleanForm(subtitle: "Weight") {
                 if let latest = entries.first {
                     let value = WeightFormat.value(latest.kilograms, metric: usesMetric)
                         .formatted(.number.precision(.fractionLength(1)))
-                    RetroCount(text: value, unit: WeightFormat.unit(metric: usesMetric), caption: caption,
+                    CleanCount(text: value, unit: WeightFormat.unit(metric: usesMetric), caption: caption,
                                  label: "\(value) \(WeightFormat.unit(metric: usesMetric)). \(caption)")
                         .containerValue(\.isBareRow, true)
                     Section { logButton }
@@ -72,7 +72,7 @@ struct WeightView: View {
                     }
                 } else {
                     Section {
-                        RetroNotice(symbol: "scalemass.fill", title: "No weigh-ins yet",
+                        CleanNotice(symbol: "scalemass.fill", title: "No weigh-ins yet",
                                       text: "Log your weight each night to see your trend.")
                     }
                     Section { logButton }
@@ -99,7 +99,7 @@ struct WeightView: View {
     // MARK: - Summary
 
     private var logButton: some View {
-        RetroActionButton(title: hasLoggedToday ? "Update today's weight" : "Log today's weight",
+        CleanActionButton(title: hasLoggedToday ? "Update today's weight" : "Log today's weight",
                             symbol: hasLoggedToday ? "pencil" : "plus") { logDate = LogDate(id: .now) }
             .containerValue(\.isBareRow, true)
     }
@@ -137,7 +137,7 @@ struct WeightView: View {
         return Group {
             if points.isEmpty {
                 Text("No weigh-ins in this range.")
-                    .font(Retro.display(16))
+                    .font(.system(.callout, weight: .semibold))
                     .frame(maxWidth: .infinity, minHeight: 200)
             } else {
                 Chart {
@@ -146,36 +146,36 @@ struct WeightView: View {
                         AreaMark(x: .value("Date", entry.date, unit: .day),
                                  yStart: .value("Base", low),
                                  yEnd: .value("Weight", value))
-                            .foregroundStyle(Retro.soft.opacity(0.5))
+                            .foregroundStyle(Clean.fat.opacity(0.12))
                     }
                     ForEach(points, id: \.persistentModelID) { entry in
                         LineMark(x: .value("Date", entry.date, unit: .day),
                                  y: .value("Weight", WeightFormat.value(entry.kilograms, metric: usesMetric)))
-                            .foregroundStyle(Retro.ink)
+                            .foregroundStyle(Clean.fat)
                             .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
                     }
                     if let last = selected ?? points.last {
                         PointMark(x: .value("Date", last.date, unit: .day),
                                   y: .value("Weight", WeightFormat.value(last.kilograms, metric: usesMetric)))
                             .symbol {
-                                Circle().fill(Retro.red).frame(width: 13, height: 13)
+                                Circle().fill(Clean.fat).strokeBorder(Clean.panel, lineWidth: 3).frame(width: 18, height: 18)
                             }
                     }
 
                     if let selected {
                         RuleMark(x: .value("Date", selected.date, unit: .day))
-                            .foregroundStyle(Retro.ink.opacity(0.5))
+                            .foregroundStyle(Clean.ink.opacity(0.5))
                             .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                                 VStack(spacing: 2) {
                                     Text(WeightFormat.string(selected.kilograms, metric: usesMetric))
-                                        .font(Retro.display(17))
+                                        .font(.system(.body, weight: .semibold))
                                     Text(selected.date, format: .dateTime.month().day())
-                                        .font(Retro.display(12, relativeTo: .caption))
+                                        .font(.system(.caption, weight: .medium))
                                 }
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 6)
-                                .foregroundStyle(Retro.ink)
-                                .retroCard(fill: Retro.field, radius: 8)
+                                .foregroundStyle(Clean.ink)
+                                .cleanCard(fill: Clean.raised, radius: 10)
                             }
                     }
                 }
@@ -183,14 +183,14 @@ struct WeightView: View {
                 .chartXAxis {
                     // Aligned, so the last date isn't cut off at the edge.
                     AxisMarks(preset: .aligned) { _ in
-                        AxisGridLine(stroke: StrokeStyle(lineWidth: 1)).foregroundStyle(Retro.soft)
-                        AxisValueLabel().font(Retro.finePrint).foregroundStyle(Retro.dim)
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 1)).foregroundStyle(Clean.soft)
+                        AxisValueLabel().font(Clean.finePrint).foregroundStyle(Clean.dim)
                     }
                 }
                 .chartYAxis {
                     AxisMarks(position: .trailing) { _ in
-                        AxisGridLine(stroke: StrokeStyle(lineWidth: 1)).foregroundStyle(Retro.soft)
-                        AxisValueLabel().font(Retro.finePrint).foregroundStyle(Retro.dim)
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 1)).foregroundStyle(Clean.soft)
+                        AxisValueLabel().font(Clean.finePrint).foregroundStyle(Clean.dim)
                     }
                 }
                 .chartXSelection(value: $selectedDate)
@@ -214,13 +214,13 @@ struct WeightView: View {
                     let delta = WeightFormat.value(entry.kilograms - previous.kilograms, metric: usesMetric)
                     if abs(delta) >= 0.05 {
                         Text((delta > 0 ? "+" : "−") + abs(delta).formatted(.number.precision(.fractionLength(1))))
-                            .font(Retro.finePrint)
+                            .font(Clean.finePrint)
                     }
                 }
                 Text(WeightFormat.string(entry.kilograms, metric: usesMetric))
             }
         }
-        .buttonStyle(RetroRowStyle(showsChevron: true))
+        .buttonStyle(CleanRowStyle(showsChevron: true))
         .contextMenu {
             Button("Delete", systemImage: "trash", role: .destructive) {
                 context.delete(entry)

@@ -11,20 +11,20 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            RetroForm(subtitle: "FreeTrak", title: "Settings", onClose: { dismiss() }) {
+            CleanForm(subtitle: "FreeTrak", title: "Settings", onClose: { dismiss() }) {
                 Section("Daily goal") {
                     GoalStepper(goal: $goal)
                     NavigationLink("Recalculate from body stats") { GoalCalculatorView() }
-                        .buttonStyle(RetroRowStyle(showsChevron: true))
+                        .buttonStyle(CleanRowStyle(showsChevron: true))
                 }
 
                 AIProviderSection()
 
                 Section("About") {
                     NavigationLink("Health sources") { SourcesView() }
-                        .buttonStyle(RetroRowStyle(showsChevron: true))
+                        .buttonStyle(CleanRowStyle(showsChevron: true))
                     Link("Privacy policy", destination: AppLinks.privacyPolicy)
-                        .buttonStyle(RetroRowStyle(showsChevron: true))
+                        .buttonStyle(CleanRowStyle(showsChevron: true))
                 }
 
                 Section {} footer: {
@@ -46,13 +46,13 @@ struct GoalStepper: View {
             step("minus", by: -50)
             Spacer()
             if let label {
-                Text(label).font(Retro.display(18))
+                Text(label).font(.system(.body, weight: .semibold))
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(goal.formatted())
-                        .font(Retro.display(32, relativeTo: .title))
+                        .font(.system(.largeTitle, weight: .bold))
                         .contentTransition(.numericText(value: Double(goal)))
-                    Text("kcal").font(Retro.display(17))
+                    Text("kcal").font(.system(.body, weight: .semibold))
                 }
             }
             Spacer()
@@ -67,9 +67,9 @@ struct GoalStepper: View {
 
     private func step(_ symbol: String, by amount: Int) -> some View {
         Button { change(by: amount) } label: {
-            RetroBadge(symbol: symbol, fill: Retro.soft, size: 44)
+            CleanBadge(symbol: symbol, fill: Clean.soft, size: 44)
         }
-        .buttonStyle(.retroPress)
+        .buttonStyle(.cleanPress)
         .buttonRepeatBehavior(.enabled)
     }
 
@@ -117,14 +117,14 @@ struct AIProviderSection: View {
                 }
 
             SecureField(provider.keyPlaceholder, text: $apiKey)
-                .font(Retro.code)
+                .font(Clean.code)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .onSubmit(verify)
 
             LabeledContent("Model") {
                 TextField(provider.defaultModel, text: $model)
-                    .font(Retro.code)
+                    .font(Clean.code)
                     .multilineTextAlignment(.trailing)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -161,14 +161,14 @@ struct AIProviderSection: View {
 
             if case .failed(let message) = status {
                 Text(message)
-                    .font(Retro.finePrint)
-                    .foregroundStyle(Retro.alert)
+                    .font(Clean.finePrint)
+                    .foregroundStyle(Clean.alert)
             }
 
             Link(provider == .gemini ? "Get a free Google key" : "Get a \(provider.displayName) key", destination: provider.keyURL)
-                .buttonStyle(RetroRowStyle(showsChevron: true))
+                .buttonStyle(CleanRowStyle(showsChevron: true))
             Link("View usage and billing", destination: provider.billingURL)
-                .buttonStyle(RetroRowStyle(showsChevron: true))
+                .buttonStyle(CleanRowStyle(showsChevron: true))
         } header: {
             Text("Photo and meal logging")
         } footer: {
@@ -182,8 +182,8 @@ struct AIProviderSection: View {
     private var statusIcon: some View {
         switch status {
         case .checking: ProgressView()
-        case .connected: Image(systemName: "checkmark.circle.fill").foregroundStyle(Retro.green)
-        case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(Retro.alert)
+        case .connected: Image(systemName: "checkmark.circle.fill").foregroundStyle(Clean.green)
+        case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(Clean.alert)
         case .unknown: EmptyView()
         }
     }

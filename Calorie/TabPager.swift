@@ -18,6 +18,7 @@ struct TabPager<Today: View, Weight: View>: View {
     let position: PagerPosition
     @ViewBuilder var today: Today
     @ViewBuilder var weight: Weight
+    @State private var isSliding = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -43,9 +44,24 @@ struct TabPager<Today: View, Weight: View>: View {
             } action: { _, progress in
                 position.progress = progress
             }
+            // A touch during a slide can cancel it, leaving the other page showing. Match the tab to
+            // what's on screen once things settle, or tapping it again would do nothing.
+            .onScrollPhaseChange { _, phase in
+                isSliding = phase != .idle
+                if !isSliding { matchTabToPage() }
+            }
+            .task(id: tab) {
+                try? await Task.sleep(for: .seconds(0.6))
+                if !Task.isCancelled, !isSliding { matchTabToPage() }
+            }
             .ignoresSafeArea()
         }
         .ignoresSafeArea(.keyboard)
+    }
+
+    private func matchTabToPage() {
+        let page: AppTab = position.progress < 0.5 ? .today : .weight
+        if page != tab { tab = page }
     }
 }
 

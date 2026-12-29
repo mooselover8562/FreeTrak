@@ -1,5 +1,5 @@
 //
-//  RetroScreen.swift
+//  CleanScreen.swift
 //  Calorie
 //
 //  Shared pieces for the screens opened from the front page: form cards, buttons and pickers.
@@ -8,12 +8,12 @@
 import SwiftUI
 
 extension ContainerValues {
-    /// Content of a `RetroForm` that sits straight on the background instead of in a card.
+    /// Content of a `CleanForm` that sits straight on the background instead of in a card.
     @Entry var isBareRow = false
 }
 
 /// A scrolling form. Takes the same `Section` content as `Form` and draws each one as a card.
-struct RetroForm<Content: View>: View {
+struct CleanForm<Content: View>: View {
     /// Name in the bar.
     let subtitle: String
     /// Big title at the top. Leave out when the content has its own.
@@ -27,14 +27,14 @@ struct RetroForm<Content: View>: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
-                if let title { RetroTitle(text: title) }
+                if let title { CleanTitle(text: title) }
                 Group(sections: content) { sections in
                     ForEach(sections) { section in
                         VStack(alignment: .leading, spacing: 9) {
                             section.header
-                                .font(Retro.display(17, relativeTo: .headline))
+                                .font(.system(.body, weight: .semibold))
                                 .padding(.horizontal, 4)
-                                .foregroundStyle(Retro.print)
+                                .foregroundStyle(Clean.ink)
                                 .accessibilityAddTraits(.isHeader)
                             if section.content.first?.containerValues.isBareRow == true {
                                 section.content
@@ -42,21 +42,21 @@ struct RetroForm<Content: View>: View {
                                 card(section.content)
                             }
                             section.footer
-                                .font(Retro.finePrint)
+                                .font(Clean.finePrint)
                                 .padding(.horizontal, 4)
-                                .foregroundStyle(Retro.print)
+                                .foregroundStyle(Clean.dim)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
-            .padding(.horizontal, Retro.margin)
+            .padding(.horizontal, Clean.margin)
             .padding(.top, 4)
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .retroScreen(subtitle, closeIsBack: closeIsBack, onClose: onClose)
+        .cleanScreen(subtitle, closeIsBack: closeIsBack, onClose: onClose)
     }
 
     private func card(_ rows: SubviewsCollection) -> some View {
@@ -70,29 +70,29 @@ struct RetroForm<Content: View>: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 3)
-        .retroCard()
+        .cleanCard()
     }
 }
 
 extension View {
     /// Background, lettering, colors and bar for a screen inside a NavigationStack.
-    func retroScreen(_ subtitle: String, closeIsBack: Bool = false,
+    func cleanScreen(_ subtitle: String, closeIsBack: Bool = false,
                        onClose: (() -> Void)?) -> some View {
         self
-            .font(Retro.display(17))
-            .foregroundStyle(Retro.ink)
-            .tint(Retro.ink)
-            .labeledContentStyle(RetroLabeledContentStyle())
-            .buttonStyle(RetroRowStyle())
-            .toggleStyle(RetroToggleStyle())
-            .background { Retro.body.ignoresSafeArea() }
+            .font(.system(.body, weight: .semibold))
+            .foregroundStyle(Clean.ink)
+            .tint(Clean.ink)
+            .labeledContentStyle(CleanLabeledContentStyle())
+            .buttonStyle(CleanRowStyle())
+            .toggleStyle(CleanToggleStyle())
+            .background { Clean.body.ignoresSafeArea() }
             .navigationTitle(subtitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Text(subtitle)
-                        .font(Retro.display(18, relativeTo: .headline))
-                        .foregroundStyle(Retro.print)
+                        .font(.system(.body, weight: .semibold))
+                        .foregroundStyle(Clean.ink)
                         .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 }
                 if let onClose {
@@ -103,13 +103,13 @@ extension View {
                         } label: {
                             Image(systemName: closeIsBack ? "chevron.left" : "xmark")
                                 .font(.system(size: 15, weight: .bold))
-                                .foregroundStyle(Retro.ink)
+                                .foregroundStyle(Clean.ink)
                                 .frame(width: 40, height: 40)
-                                .retroCard(radius: 20)
+                                .cleanCard(radius: 20)
                                 .frame(width: 44, height: 44)
                                 .contentShape(.rect)
                         }
-                        .buttonStyle(.retroPress)
+                        .buttonStyle(.cleanPress)
                         .accessibilityLabel(closeIsBack ? "Back" : "Close")
                     }
                     .sharedBackgroundVisibility(.hidden)
@@ -118,25 +118,25 @@ extension View {
     }
 
     /// Pins the screen's main button to the bottom, above the keyboard.
-    func retroAction(_ title: String, symbol: String? = nil, isBusy: Bool = false, isDisabled: Bool = false,
+    func cleanAction(_ title: String, symbol: String? = nil, isBusy: Bool = false, isDisabled: Bool = false,
                        savesWork: Bool = false, action: @escaping () -> Void) -> some View {
         safeAreaInset(edge: .bottom) {
-            RetroActionButton(title: title, symbol: symbol, isBusy: isBusy, savesWork: savesWork, action: action)
+            CleanActionButton(title: title, symbol: symbol, isBusy: isBusy, savesWork: savesWork, action: action)
                 .disabled(isDisabled || isBusy)
-                .padding(.horizontal, Retro.margin)
+                .padding(.horizontal, Clean.margin)
                 .padding(.vertical, 10)
         }
     }
 }
 
 /// Big lettering for a screen's name.
-struct RetroTitle: View {
+struct CleanTitle: View {
     let text: String
 
     var body: some View {
         Text(text)
-            .font(Retro.display(34, relativeTo: .largeTitle))
-            .foregroundStyle(Retro.print)
+            .font(.system(.largeTitle, weight: .bold))
+            .foregroundStyle(Clean.ink)
             .multilineTextAlignment(.center)
             .lineLimit(2)
             .minimumScaleFactor(0.6)
@@ -147,7 +147,7 @@ struct RetroTitle: View {
 }
 
 /// A panel with a big number under its label.
-struct RetroCount: View {
+struct CleanCount: View {
     let text: String
     var unit: String?
     let caption: String
@@ -155,14 +155,14 @@ struct RetroCount: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(caption).font(Retro.display(14, relativeTo: .subheadline))
+            Text(caption).font(.system(.subheadline, weight: .medium))
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(text)
-                    .font(.custom("Futura-Medium", fixedSize: 64))
-                    .tracking(-1.5)
-                    .foregroundStyle(Retro.number)
+                    .font(.system(size: 64, weight: .bold))
+                    .tracking(-2)
+                    .foregroundStyle(Clean.ink)
                     .contentTransition(.numericText())
-                if let unit { Text(unit).font(Retro.display(20)).foregroundStyle(Retro.dim) }
+                if let unit { Text(unit).font(.system(.title3, weight: .semibold)).foregroundStyle(Clean.dim) }
             }
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
@@ -174,13 +174,13 @@ struct RetroCount: View {
         .padding(.horizontal, 20)
         .padding(.top, 16)
         .padding(.bottom, 10)
-        .retroCard()
+        .cleanCard()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
     }
 }
 
-extension RetroCount {
+extension CleanCount {
     init(calories: Int, caption: String = "Calories") {
         self.init(text: calories.formatted(), caption: caption, label: "\(calories.formatted()) calories")
     }
@@ -188,12 +188,12 @@ extension RetroCount {
 
 struct RowDivider: View {
     var body: some View {
-        Retro.soft.frame(height: 1).accessibilityHidden(true)
+        Clean.soft.frame(height: 1).accessibilityHidden(true)
     }
 }
 
 /// Message shown when there's nothing to list.
-struct RetroNotice: View {
+struct CleanNotice: View {
     let symbol: String
     let title: String
     let text: String
@@ -203,10 +203,10 @@ struct RetroNotice: View {
     var body: some View {
         VStack(spacing: 8) {
             Image(systemName: symbol).font(.system(size: 30, weight: .bold)).accessibilityHidden(true)
-            Text(title).font(Retro.display(20, relativeTo: .title3))
-            Text(text).font(Retro.finePrint).multilineTextAlignment(.center)
+            Text(title).font(.system(.title3, weight: .semibold))
+            Text(text).font(Clean.finePrint).multilineTextAlignment(.center)
             if let actionTitle {
-                Button(actionTitle, action: action).buttonStyle(RetroChipStyle()).padding(.top, 4)
+                Button(actionTitle, action: action).buttonStyle(CleanChipStyle()).padding(.top, 4)
             }
         }
         .frame(maxWidth: .infinity)
@@ -216,7 +216,7 @@ struct RetroNotice: View {
 
 // MARK: - Controls
 
-struct RetroActionButton: View {
+struct CleanActionButton: View {
     let title: String
     var symbol: String?
     var isBusy = false
@@ -234,29 +234,29 @@ struct RetroActionButton: View {
         } label: {
             HStack(spacing: 8) {
                 if isBusy {
-                    ProgressView().tint(Retro.white)
+                    ProgressView().tint(Clean.onPrimary)
                 } else if let symbol {
                     Image(systemName: symbol).font(.system(size: 17, weight: .bold))
                 }
-                Text(title).font(Retro.display(19, relativeTo: .title3))
+                Text(title).font(.system(.title3, weight: .semibold))
             }
-            .foregroundStyle(isOn ? Retro.white : Retro.dim)
+            .foregroundStyle(isOn ? Clean.onPrimary : Clean.dim)
             .frame(maxWidth: .infinity, minHeight: 54)
-            .retroCard(fill: isOn ? Retro.red : Retro.soft, radius: 16)
-            .contentShape(.rect)
+            .cleanCard(fill: isOn ? Clean.primary : Clean.soft, radius: 27)
+            .contentShape(.capsule)
         }
-        .buttonStyle(.retroPress)
+        .buttonStyle(.cleanPress)
     }
 }
 
 /// A form row that's a button. Fills the card's width, with a chevron when it leads somewhere.
-struct RetroRowStyle: ButtonStyle {
+struct CleanRowStyle: ButtonStyle {
     var showsChevron = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 8) {
-            configuration.label.foregroundStyle(configuration.role == .destructive ? Retro.alert : Retro.ink)
+            configuration.label.foregroundStyle(configuration.role == .destructive ? Clean.alert : Clean.ink)
             Spacer(minLength: 0)
             if showsChevron {
                 Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold)).accessibilityHidden(true)
@@ -269,26 +269,26 @@ struct RetroRowStyle: ButtonStyle {
     }
 }
 
-/// Small pill, red when it's the current choice.
-struct RetroChipStyle: ButtonStyle {
+/// Small pill, solid when it's the current choice.
+struct CleanChipStyle: ButtonStyle {
     var isSelected = false
 
     func makeBody(configuration: Configuration) -> some View {
-        RetroPressStyle().makeBody(configuration: configuration)
-            .font(Retro.display(16))
-            .foregroundStyle(isSelected ? Retro.white : Retro.ink)
+        CleanPressStyle().makeBody(configuration: configuration)
+            .font(.system(.callout, weight: .semibold))
+            .foregroundStyle(isSelected ? Clean.onPrimary : Clean.ink)
             .padding(.horizontal, 14)
             .frame(minWidth: 48, minHeight: 36)
-            .background { Capsule().fill(isSelected ? Retro.red : Retro.soft) }
+            .background { Capsule().fill(isSelected ? Clean.primary : Clean.soft) }
             .contentShape(.capsule)
     }
 }
 
 /// Round icon used in lists and on steppers.
-struct RetroBadge: View {
+struct CleanBadge: View {
     let symbol: String
-    var fill = Retro.soft
-    var tint = Retro.ink
+    var fill = Clean.soft
+    var tint = Clean.ink
     var size: CGFloat = 40
 
     var body: some View {
@@ -301,8 +301,8 @@ struct RetroBadge: View {
     }
 }
 
-/// Flat switch that turns red.
-struct RetroToggleStyle: ToggleStyle {
+/// Flat black and white switch.
+struct CleanToggleStyle: ToggleStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
@@ -314,10 +314,10 @@ struct RetroToggleStyle: ToggleStyle {
                 configuration.label
                 Spacer(minLength: 8)
                 Capsule()
-                    .fill(configuration.isOn ? Retro.red : Retro.soft)
+                    .fill(configuration.isOn ? Clean.primary : Clean.off)
                     .frame(width: 56, height: 32)
                     .overlay(alignment: configuration.isOn ? .trailing : .leading) {
-                        Circle().fill(Retro.white).padding(4)
+                        Circle().fill(configuration.isOn ? Clean.onPrimary : .white).padding(4)
                     }
             }
             .contentShape(.rect)
@@ -327,7 +327,7 @@ struct RetroToggleStyle: ToggleStyle {
     }
 }
 
-struct RetroLabeledContentStyle: LabeledContentStyle {
+struct CleanLabeledContentStyle: LabeledContentStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 12) {
             configuration.label
@@ -337,7 +337,7 @@ struct RetroLabeledContentStyle: LabeledContentStyle {
     }
 }
 
-/// Segmented choice, with a red key that slides to the current one.
+/// Segmented choice, with a highlight that slides to the current one.
 struct SegmentedPicker<Value: Hashable>: View {
     let title: String
     @Binding var selection: Value
@@ -357,26 +357,26 @@ struct SegmentedPicker<Value: Hashable>: View {
                     withAnimation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.2)) { selection = option.value }
                 } label: {
                     Text(option.label)
-                        .font(Retro.display(16))
+                        .font(.system(.callout, weight: .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                        .foregroundStyle(isSelected ? Retro.white : Retro.ink)
+                        .foregroundStyle(isSelected ? Clean.ink : Clean.dim)
                         .frame(maxWidth: .infinity, minHeight: 38)
                         .background {
                             if isSelected {
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .fill(Retro.red)
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(onPanel ? Clean.raised : Clean.soft)
                                     .matchedGeometryEffect(id: "choice", in: highlight)
                             }
                         }
                         .contentShape(.rect)
                 }
-                .buttonStyle(.retroPress)
+                .buttonStyle(.cleanPress)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
         .padding(4)
-        .retroCard(fill: onPanel ? Retro.soft.opacity(0.55) : Retro.panel, radius: 14)
+        .cleanCard(fill: onPanel ? Clean.soft : Clean.panel, radius: 16, hasShadow: !onPanel)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
     }
@@ -397,19 +397,19 @@ struct MenuPickerRow<Value: Hashable>: View {
                 }
             } label: {
                 HStack(spacing: 6) {
-                    Text(label(selection)).font(Retro.display(15)).multilineTextAlignment(.trailing)
+                    Text(label(selection)).font(.system(.subheadline, weight: .medium)).multilineTextAlignment(.trailing)
                     Image(systemName: "chevron.up.chevron.down").font(.system(size: 12, weight: .bold))
                 }
                 .frame(minHeight: 32)
             }
             .menuStyle(.button)
-            .buttonStyle(.retroPress)
+            .buttonStyle(.cleanPress)
         }
     }
 }
 
 /// Rounded search box.
-struct RetroSearchField: View {
+struct CleanSearchField: View {
     let prompt: String
     @Binding var text: String
 
@@ -423,13 +423,13 @@ struct RetroSearchField: View {
                 Button { text = "" } label: {
                     Image(systemName: "xmark.circle.fill").frame(width: 32, height: 44)
                 }
-                .buttonStyle(.retroPress)
+                .buttonStyle(.cleanPress)
                 .accessibilityLabel("Clear")
             }
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 50)
-        .retroCard(radius: 16)
+        .cleanCard(radius: 16)
     }
 }
 
@@ -459,24 +459,24 @@ struct AddFoodMenu: View {
                     onPick(item.action)
                 } label: {
                     HStack(spacing: 11) {
-                        RetroBadge(symbol: item.symbol, size: 34)
+                        CleanBadge(symbol: item.symbol, size: 34)
                             .accessibilityHidden(true)
                         Text(item.title)
-                            .font(Retro.display(17))
+                            .font(.system(.body, weight: .semibold))
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }
                     .padding(.vertical, 6)
                 }
-                .buttonStyle(RetroRowStyle())
+                .buttonStyle(CleanRowStyle())
                 .disabled(item.action == .camera && !CameraPicker.isAvailable)
             }
         }
         .padding(.horizontal, 13)
         .padding(.vertical, 4)
         .frame(width: 258)
-        .retroCard()
-        .foregroundStyle(Retro.ink)
+        .cleanCard()
+        .foregroundStyle(Clean.ink)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .contain)
         .accessibilityAction(.escape, onClose)

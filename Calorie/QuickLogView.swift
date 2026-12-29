@@ -24,35 +24,35 @@ struct QuickLogView: View {
 
     var body: some View {
         NavigationStack {
-            RetroForm(subtitle: "Quick add", onClose: { dismiss() }) {
-                RetroCount(calories: kcal ?? 0)
+            CleanForm(subtitle: "Quick add", onClose: { dismiss() }) {
+                CleanCount(calories: kcal ?? 0)
                     .containerValue(\.isBareRow, true)
                 Section { TextField("Label (optional)", text: $name).submitLabel(.done) }
                 keypad
                     .containerValue(\.isBareRow, true)
             }
-            .retroAction(kcal.map { "Add \($0.formatted()) calories" } ?? "Add calories", isDisabled: kcal == nil, savesWork: true, action: add)
+            .cleanAction(kcal.map { "Add \($0.formatted()) calories" } ?? "Add calories", isDisabled: kcal == nil, savesWork: true, action: add)
             .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.55), trigger: keyTaps)
         }
     }
 
     private var keypad: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Retro.gap), count: 3), spacing: Retro.gap) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Clean.gap), count: 3), spacing: Clean.gap) {
             ForEach(Self.keys, id: \.self) { key in
                 Button { press(key) } label: {
                     Group {
                         if key == "⌫" {
                             Image(systemName: "delete.left").font(.system(size: 20, weight: .semibold))
                         } else {
-                            Text(key).font(.custom("Futura-Medium", fixedSize: 25))
+                            Text(key).font(.system(size: 25, weight: .bold))
                         }
                     }
-                    .foregroundStyle(Retro.ink)
+                    .foregroundStyle(Clean.ink)
                     .frame(maxWidth: .infinity, minHeight: 58)
-                    .retroCard(fill: key == "⌫" || key == "C" ? Retro.soft : Retro.panel, radius: 16)
+                    .cleanCard(fill: key == "⌫" || key == "C" ? Clean.soft : Clean.panel, radius: 16)
                     .contentShape(.rect)
                 }
-                .buttonStyle(.retroPress)
+                .buttonStyle(.cleanPress)
                 .accessibilityLabel(key == "⌫" ? "Delete" : key == "C" ? "Clear" : key)
             }
         }

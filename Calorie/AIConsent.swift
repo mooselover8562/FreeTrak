@@ -47,7 +47,7 @@ struct AIConsentView: View {
 
     var body: some View {
         NavigationStack {
-            RetroForm(subtitle: "AI permission", title: "Send to \(provider.companyName)?", onClose: { dismiss() }) {
+            CleanForm(subtitle: "AI permission", title: "Send to \(provider.companyName)?", onClose: { dismiss() }) {
                 Section {
                     Point(icon: "photo.fill", title: "What's sent",
                           text: "The meal photo you take or choose, any details you type about it, and meal descriptions you type. Nothing else: not your name, profile, weight or history.")
@@ -66,18 +66,18 @@ struct AIConsentView: View {
                     Link("\(provider.companyName) privacy policy", destination: provider.privacyURL)
                     Link("FreeTrak privacy policy", destination: AppLinks.privacyPolicy)
                 }
-                .buttonStyle(RetroRowStyle(showsChevron: true))
+                .buttonStyle(CleanRowStyle(showsChevron: true))
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 10) {
-                    RetroActionButton(title: "Allow") {
+                    CleanActionButton(title: "Allow") {
                         provider.hasConsent = true
                         dismiss()
                         onAllow()
                     }
                     Button("Don't allow") { dismiss() }
-                        .font(Retro.display(16))
-                        .buttonStyle(RetroChipStyle())
+                        .font(.system(.callout, weight: .semibold))
+                        .buttonStyle(CleanChipStyle())
                 }
                 .padding(.horizontal, 22)
                 .padding(.vertical, 10)
@@ -94,11 +94,11 @@ private struct Point: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            RetroBadge(symbol: icon, size: 36)
+            CleanBadge(symbol: icon, size: 36)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(Retro.display(17))
-                Text(text).font(Retro.finePrint).foregroundStyle(Retro.dim)
+                Text(title).font(.system(.body, weight: .semibold))
+                Text(text).font(Clean.finePrint).foregroundStyle(Clean.dim)
             }
         }
         .accessibilityElement(children: .combine)

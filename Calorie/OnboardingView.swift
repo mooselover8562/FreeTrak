@@ -42,11 +42,11 @@ struct OnboardingView: View {
 
     /// One step: back button, step count, progress and a title over its fields.
     private func page(_ title: String, @ViewBuilder content: () -> some View) -> some View {
-        RetroForm(subtitle: "Step \(step.rawValue) of \(Step.allCases.count - 1)",
+        CleanForm(subtitle: "Step \(step.rawValue) of \(Step.allCases.count - 1)",
                     onClose: { go(to: Step(rawValue: step.rawValue - 1) ?? .welcome) }, closeIsBack: true) {
             VStack(spacing: 12) {
                 progress
-                RetroTitle(text: title)
+                CleanTitle(text: title)
             }
             .containerValue(\.isBareRow, true)
             content()
@@ -57,7 +57,7 @@ struct OnboardingView: View {
         HStack(spacing: 6) {
             ForEach(Step.allCases.dropFirst(), id: \.self) { item in
                 Capsule()
-                    .fill(item.rawValue <= step.rawValue ? Retro.red : Retro.panel)
+                    .fill(item.rawValue <= step.rawValue ? Clean.primary : Clean.off)
                     .frame(height: 8)
             }
         }
@@ -66,17 +66,17 @@ struct OnboardingView: View {
 
     private var footer: some View {
         VStack(spacing: 10) {
-            RetroActionButton(title: primaryTitle, action: primaryAction)
+            CleanActionButton(title: primaryTitle, action: primaryAction)
                 .disabled(!canContinue)
             if step == .photo && !photoReady {
                 Button("Skip for now") {
                     Haptics.light()
                     finish()
                 }
-                    .buttonStyle(RetroChipStyle())
+                    .buttonStyle(CleanChipStyle())
             }
         }
-        .padding(.horizontal, Retro.margin)
+        .padding(.horizontal, Clean.margin)
         .padding(.vertical, 10)
     }
 
@@ -123,7 +123,7 @@ struct OnboardingView: View {
     // MARK: - Steps
 
     private var welcome: some View {
-        RetroForm(subtitle: "Welcome to", title: "FreeTrak") {
+        CleanForm(subtitle: "Welcome to", title: "FreeTrak") {
             CaloriesCard(eaten: 500, goal: 2000)
                 .accessibilityHidden(true)
                 .containerValue(\.isBareRow, true)
@@ -145,7 +145,7 @@ struct OnboardingView: View {
     private var targetStep: some View {
         let plan = profile.plan
         return page("Your calories") {
-            RetroCount(calories: customGoal, caption: "Calories a day")
+            CleanCount(calories: customGoal, caption: "Calories a day")
                 .containerValue(\.isBareRow, true)
             Section {
                 GoalStepper(goal: $customGoal, label: "Adjust")
@@ -164,7 +164,7 @@ struct OnboardingView: View {
         page("Photo logging") {
             Section {
                 Text("Snap a photo or describe a meal to log it. To keep FreeTrak free, this uses your own free Google key.")
-                    .font(Retro.finePrint)
+                    .font(Clean.finePrint)
             } footer: {
                 Text("Optional. You can set it up later in Settings.")
             }
@@ -180,10 +180,10 @@ private struct FeatureRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            RetroBadge(symbol: symbol).accessibilityHidden(true)
+            CleanBadge(symbol: symbol).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(Retro.display(17))
-                Text(detail).font(Retro.finePrint).foregroundStyle(Retro.dim)
+                Text(title).font(.system(.body, weight: .semibold))
+                Text(detail).font(Clean.finePrint).foregroundStyle(Clean.dim)
             }
         }
         .accessibilityElement(children: .combine)

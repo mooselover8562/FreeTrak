@@ -28,8 +28,8 @@ struct EditEntryView: View {
 
     var body: some View {
         NavigationStack {
-            RetroForm(subtitle: "Edit meal", onClose: { dismiss() }) {
-                RetroCount(calories: draft.calories)
+            CleanForm(subtitle: "Edit meal", onClose: { dismiss() }) {
+                CleanCount(calories: draft.calories)
                     .containerValue(\.isBareRow, true)
                 EntryFormSections(draft: $draft)
 
@@ -48,7 +48,7 @@ struct EditEntryView: View {
                         }
                 }
             }
-            .retroAction("Save", isDisabled: !isValid, savesWork: true, action: save)
+            .cleanAction("Save", isDisabled: !isValid, savesWork: true, action: save)
         }
     }
 

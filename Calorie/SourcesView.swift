@@ -53,20 +53,20 @@ struct SourcesView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        RetroForm(subtitle: "FreeTrak", title: "Sources", onClose: showsDoneButton ? { dismiss() } : nil) {
+        CleanForm(subtitle: "FreeTrak", title: "Sources", onClose: showsDoneButton ? { dismiss() } : nil) {
             Section {
                 ForEach(HealthSources.all) { source in
                     Link(destination: source.url) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(source.use)
-                                .font(Retro.display(17))
+                                .font(.system(.body, weight: .semibold))
                                 .multilineTextAlignment(.leading)
                             Text(source.title)
-                                .font(Retro.finePrint)
+                                .font(Clean.finePrint)
                                 .multilineTextAlignment(.leading)
-                                .foregroundStyle(Retro.dim)
+                                .foregroundStyle(Clean.dim)
                             Label("Open source", systemImage: "arrow.up.right.square")
-                                .font(Retro.display(14, relativeTo: .footnote))
+                                .font(.system(.subheadline, weight: .medium))
                         }
                         .padding(.vertical, 2)
                     }

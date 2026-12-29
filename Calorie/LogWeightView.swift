@@ -35,17 +35,17 @@ struct LogWeightView: View {
 
     var body: some View {
         NavigationStack {
-            RetroForm(subtitle: entry(on: date) == nil ? "Log weight" : "Update weight", onClose: { dismiss() }) {
+            CleanForm(subtitle: entry(on: date) == nil ? "Log weight" : "Update weight", onClose: { dismiss() }) {
                 Section {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         TextField(placeholder, text: $weightText)
                             .keyboardType(.decimalPad)
-                            .font(Retro.display(64, relativeTo: .largeTitle))
+                            .font(.system(size: 64, weight: .bold))
                             .multilineTextAlignment(.center)
                             .fixedSize()
                             .focused($focused)
                             .accessibilityLabel("Weight")
-                        Text(WeightFormat.unit(metric: usesMetric)).font(Retro.display(23))
+                        Text(WeightFormat.unit(metric: usesMetric)).font(.system(.title2, weight: .bold))
                     }
                     .frame(maxWidth: .infinity)
                     .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -67,7 +67,7 @@ struct LogWeightView: View {
                     }
                 }
             }
-            .retroAction("Save", isDisabled: kilograms == nil, savesWork: true, action: save)
+            .cleanAction("Save", isDisabled: kilograms == nil, savesWork: true, action: save)
             .onAppear {
                 prefill()
                 focused = true

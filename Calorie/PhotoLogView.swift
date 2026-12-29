@@ -33,14 +33,14 @@ struct PhotoLogView: View {
     }
 
     private var analyzeForm: some View {
-        RetroForm(subtitle: "Add food", title: "Photo", onClose: { dismiss() }) {
+        CleanForm(subtitle: "Add food", title: "Photo", onClose: { dismiss() }) {
             // Overlaid on a fixed frame so a wide photo can't stretch the screen.
             Color.clear
                 .frame(height: 260)
                 .overlay { Image(uiImage: image).resizable().scaledToFill() }
                 .clipShape(.rect(cornerRadius: 10))
                 .padding(8)
-                .retroCard()
+                .cleanCard()
                 .accessibilityElement()
                 .accessibilityLabel("Your meal photo")
                 .containerValue(\.isBareRow, true)
@@ -58,7 +58,7 @@ struct PhotoLogView: View {
                 AIErrorSection(error: failure) { showSettings = true }
             }
         }
-        .retroAction(isAnalyzing ? "Estimating…" : "Estimate calories", isBusy: isAnalyzing, action: analyze)
+        .cleanAction(isAnalyzing ? "Estimating…" : "Estimate calories", isBusy: isAnalyzing, action: analyze)
     }
 
     private func analyze() {

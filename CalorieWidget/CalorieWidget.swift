@@ -146,11 +146,11 @@ struct CalorieWidget: Widget {
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: Provider()) { entry in
-            RetroWidgetView(entry: entry)
+            CleanWidgetView(entry: entry)
         }
         .configurationDisplayName("Daily Calories")
-        .description("Calories left today, with your macros in the larger sizes.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .description("Calories left today, with your macros in the wide size.")
+        .supportedFamilies([.systemSmall, .systemMedium])
         .contentMarginsDisabled()
     }
 }
@@ -162,12 +162,6 @@ struct CalorieWidget: Widget {
 }
 
 #Preview(as: .systemMedium) {
-    CalorieWidget()
-} timeline: {
-    CalorieEntry(date: .now, snapshot: .sample)
-}
-
-#Preview(as: .systemLarge) {
     CalorieWidget()
 } timeline: {
     CalorieEntry(date: .now, snapshot: .sample)

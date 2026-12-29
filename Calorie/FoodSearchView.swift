@@ -33,10 +33,10 @@ struct FoodSearchView: View {
     var body: some View {
         NavigationStack {
             // The title makes way for results once there's something to look for.
-            RetroForm(subtitle: trimmedQuery.isEmpty ? "Add food" : "Search foods",
+            CleanForm(subtitle: trimmedQuery.isEmpty ? "Add food" : "Search foods",
                         title: trimmedQuery.isEmpty ? "Search foods" : nil, onClose: { dismiss() }) {
                 VStack(spacing: 12) {
-                    RetroSearchField(prompt: scope == .basics ? "Banana, scrambled eggs…" : "Cheerios, Clif Bar…", text: $query)
+                    CleanSearchField(prompt: scope == .basics ? "Banana, scrambled eggs…" : "Cheerios, Clif Bar…", text: $query)
                         .focused($searchFocused)
                         .onSubmit { if scope == .brands { searchBrands() } }
                     SegmentedPicker(title: "Search in", selection: $scope, options: [(.basics, "Basics"), (.brands, "Brands")])
@@ -66,7 +66,7 @@ struct FoodSearchView: View {
     // MARK: Results
 
     private var prompt: some View {
-        RetroNotice(symbol: scope == .basics ? "carrot.fill" : "cart.fill",
+        CleanNotice(symbol: scope == .basics ? "carrot.fill" : "cart.fill",
                       title: scope == .basics ? "Everyday foods" : "Packaged foods",
                       text: scope == .basics
                           ? "Fruit, meat, drinks and common dishes. Works offline."
@@ -76,7 +76,7 @@ struct FoodSearchView: View {
     @ViewBuilder
     private var basicsResults: some View {
         if basicsFailed {
-            RetroNotice(symbol: "exclamationmark.triangle.fill", title: "Food list unavailable",
+            CleanNotice(symbol: "exclamationmark.triangle.fill", title: "Food list unavailable",
                           text: "The built-in food list couldn't be opened. Try Brands instead.")
         } else if !basics.isEmpty {
             Section {
@@ -85,7 +85,7 @@ struct FoodSearchView: View {
                 Text("From USDA FoodData Central.")
             }
         } else if basicsQuery == trimmedQuery {
-            RetroNotice(symbol: "magnifyingglass", title: "No matches",
+            CleanNotice(symbol: "magnifyingglass", title: "No matches",
                           text: "No basic foods match “\(trimmedQuery)”.", actionTitle: "Search brands") { scope = .brands }
         }
     }
@@ -103,7 +103,7 @@ struct FoodSearchView: View {
             }
             .padding(.vertical, 14)
         case .results(let foods) where foods.isEmpty:
-            RetroNotice(symbol: "magnifyingglass", title: "No matches",
+            CleanNotice(symbol: "magnifyingglass", title: "No matches",
                           text: "No packaged foods with nutrition data match “\(trimmedQuery)”. Try fewer words, or scan the barcode.")
         case .results(let foods):
             Section {
@@ -112,7 +112,7 @@ struct FoodSearchView: View {
                 Text("From Open Food Facts. Entries are added by the public, so check them against the package.")
             }
         case .failed(let message):
-            RetroNotice(symbol: "wifi.exclamationmark", title: "Search failed", text: message,
+            CleanNotice(symbol: "wifi.exclamationmark", title: "Search failed", text: message,
                           actionTitle: "Try again", action: searchBrands)
         }
     }
@@ -176,13 +176,13 @@ private struct FoodRow: View {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(food.name).lineLimit(2)
-                    Text(detail).font(Retro.finePrint).foregroundStyle(Retro.dim).lineLimit(2)
+                    Text(detail).font(Clean.finePrint).foregroundStyle(Clean.dim).lineLimit(2)
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 4)
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(food.calories(grams: food.portions.first?.grams ?? 100).formatted()).font(Retro.display(18))
-                    Text("kcal").font(Retro.display(13))
+                    Text(food.calories(grams: food.portions.first?.grams ?? 100).formatted()).font(.system(.body, weight: .semibold))
+                    Text("kcal").font(.system(.footnote, weight: .medium))
                 }
                 .fixedSize()
             }
@@ -217,15 +217,15 @@ private struct FoodAmountView: View {
 
     var body: some View {
         let draft = food.draft(grams: grams)
-        RetroForm(subtitle: "Add food") {
-            RetroCount(calories: draft.calories)
+        CleanForm(subtitle: "Add food") {
+            CleanCount(calories: draft.calories)
                 .containerValue(\.isBareRow, true)
 
             Section {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(food.name).font(Retro.display(19))
+                    Text(food.name).font(.system(.title3, weight: .semibold))
                     if let brand = food.brand {
-                        Text(brand).font(Retro.display(14))
+                        Text(brand).font(.system(.subheadline, weight: .medium))
                     }
                 }
             }
@@ -240,7 +240,7 @@ private struct FoodAmountView: View {
                     TextField("Amount", value: $amount, format: .number)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
-                        .font(Retro.display(22))
+                        .font(.system(.title2, weight: .bold))
                         .focused($amountFocused)
                 }
                 if portion != nil {
@@ -251,7 +251,7 @@ private struct FoodAmountView: View {
                                 amount = count
                             }
                             .accessibilityLabel(count == 0.5 ? "Half" : "\(Int(count))")
-                            .buttonStyle(RetroChipStyle(isSelected: amount == count))
+                            .buttonStyle(CleanChipStyle(isSelected: amount == count))
                             .frame(maxWidth: .infinity)
                         }
                     }
@@ -272,7 +272,7 @@ private struct FoodAmountView: View {
                 amount = 1
             }
         }
-        .retroAction("Add \(draft.calories.formatted()) calories", isDisabled: grams <= 0, savesWork: true) {
+        .cleanAction("Add \(draft.calories.formatted()) calories", isDisabled: grams <= 0, savesWork: true) {
             context.insert(FoodEntry(draft, timestamp: .logTimestamp(for: logDay)))
             Haptics.saved()
             onSaved()

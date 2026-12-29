@@ -11,7 +11,7 @@ enum DayGoalStatus {
     case none, under, hit, over
 
     /// Two colors only: blue when the goal was met, gray for everything else.
-    var fill: Color { self == .hit ? Retro.metBlue : Retro.missedGray }
+    var fill: Color { self == .hit ? Clean.metBlue : Clean.missedGray }
 
     var description: String {
         switch self {
@@ -97,7 +97,7 @@ struct GoalCalendarView: View {
             VStack(spacing: 16) {
                 HStack(spacing: 4) {
                     arrow("chevron.left", label: scope == .month ? "Previous Month" : "Previous Year", by: -1)
-                    RetroTitle(text: scope == .month ? month.formatted(.dateTime.month(.wide)) : year.formatted(.dateTime.year()))
+                    CleanTitle(text: scope == .month ? month.formatted(.dateTime.month(.wide)) : year.formatted(.dateTime.year()))
                     arrow("chevron.right", label: scope == .month ? "Next Month" : "Next Year", by: 1)
                         .disabled(atLatest)
                         .opacity(atLatest ? 0.35 : 1)
@@ -122,12 +122,12 @@ struct GoalCalendarView: View {
 
                 Legend(metLabel: rule.metLabel)
             }
-            .padding(.horizontal, Retro.margin)
+            .padding(.horizontal, Clean.margin)
             .padding(.top, 4)
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
-        .retroScreen(scope == .month ? month.formatted(.dateTime.year()) : "Calendar", onClose: { dismiss() })
+        .cleanScreen(scope == .month ? month.formatted(.dateTime.year()) : "Calendar", onClose: { dismiss() })
         .simultaneousGesture(
             DragGesture(minimumDistance: 30).onEnded { value in
                 guard abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
@@ -142,8 +142,8 @@ struct GoalCalendarView: View {
     }
 
     private func arrow(_ symbol: String, label: String, by amount: Int) -> some View {
-        Button { shift(amount) } label: { RetroBadge(symbol: symbol, fill: Retro.panel, size: 44) }
-            .buttonStyle(.retroPress)
+        Button { shift(amount) } label: { CleanBadge(symbol: symbol, fill: Clean.panel, size: 44) }
+            .buttonStyle(.cleanPress)
             .accessibilityLabel(label)
     }
 
@@ -226,7 +226,7 @@ private struct MonthGrid: View {
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(Array(calendar.orderedVeryShortWeekdays.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
-                        .font(Retro.display(14, relativeTo: .caption))
+                        .font(.system(.subheadline, weight: .medium))
                 }
                 ForEach(Array(cells.enumerated()), id: \.offset) { _, day in
                     if let day {
@@ -240,11 +240,11 @@ private struct MonthGrid: View {
             }
 
             Text(targetSummary(days: cells.compactMap { $0 }, today: today, firstLogged: totals.keys.min(), status: status))
-                .font(Retro.display(17))
+                .font(.system(.body, weight: .semibold))
                 .frame(maxWidth: .infinity)
         }
         .padding(16)
-        .retroCard()
+        .cleanCard()
     }
 }
 
@@ -264,17 +264,17 @@ private struct DayCell: View {
                 .aspectRatio(1, contentMode: .fit)
                 .overlay {
                     // The chosen day gets a solid ring, and today a thin one.
-                    if isSelected || isToday { Circle().strokeBorder(Retro.ink, lineWidth: isSelected ? 3.5 : 1.5) }
+                    if isSelected || isToday { Circle().strokeBorder(Clean.ink, lineWidth: isSelected ? 3.5 : 1.5) }
                 }
                 .overlay {
                     Text(day.formatted(.dateTime.day()))
-                        .font(Retro.display(16))
+                        .font(.system(.callout, weight: .semibold))
                         .minimumScaleFactor(0.6)
-                        .foregroundStyle(status == .hit ? Retro.white : Retro.ink.opacity(isFuture ? 0.45 : 1))
+                        .foregroundStyle(status == .hit ? .white : Clean.ink.opacity(isFuture ? 0.45 : 1))
                 }
                 .contentShape(.circle)
         }
-        .buttonStyle(.retroPress)
+        .buttonStyle(.cleanPress)
         .disabled(isFuture)
         .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).month(.wide).day()))
         .accessibilityValue(calories > 0 ? "\(calories) calories, \(status.description)" : status.description)
@@ -313,17 +313,17 @@ private struct YearGrid: View {
                     Button { pickMonth(month) } label: {
                         MiniMonth(month: month, today: today, status: status)
                     }
-                    .buttonStyle(.retroPress)
+                    .buttonStyle(.cleanPress)
                     .disabled(month > today)
                 }
             }
 
             Text(targetSummary(days: allDays, today: today, firstLogged: totals.keys.min(), status: status))
-                .font(Retro.display(17))
+                .font(.system(.body, weight: .semibold))
                 .frame(maxWidth: .infinity)
         }
         .padding(16)
-        .retroCard()
+        .cleanCard()
     }
 }
 
@@ -343,12 +343,12 @@ private struct MiniMonth: View {
 
         VStack(alignment: .leading, spacing: 6) {
             Text(month.formatted(.dateTime.month(.abbreviated)))
-                .font(Retro.display(15, relativeTo: .caption))
+                .font(.system(.subheadline, weight: .medium))
                 .underline(isCurrent)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 2) {
                 ForEach(Array(cells.enumerated()), id: \.offset) { _, day in
                     RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                        .fill(day.map { $0 > today ? Retro.ink.opacity(0.1) : status($0).fill } ?? .clear)
+                        .fill(day.map { $0 > today ? Clean.ink.opacity(0.04) : status($0).fill } ?? .clear)
                         .aspectRatio(1, contentMode: .fit)
                 }
             }
@@ -371,10 +371,10 @@ private struct Legend: View {
             item(DayGoalStatus.hit.fill, metLabel)
             item(DayGoalStatus.none.fill, "Missed or no log")
         }
-        .font(Retro.display(15, relativeTo: .caption))
+        .font(.system(.subheadline, weight: .medium))
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
-        .retroCard()
+        .cleanCard()
     }
 
     private func item(_ color: Color, _ label: String) -> some View {

@@ -63,12 +63,12 @@ struct RecentFoodsView: View {
 
     var body: some View {
         NavigationStack {
-            RetroForm(subtitle: "Add food", title: "Recents", onClose: { dismiss() }) {
-                RetroSearchField(prompt: "Search", text: $search)
+            CleanForm(subtitle: "Add food", title: "Recents", onClose: { dismiss() }) {
+                CleanSearchField(prompt: "Search", text: $search)
                     .containerValue(\.isBareRow, true)
 
                 if favoriteTemplates.isEmpty && recentTemplates.isEmpty {
-                    RetroNotice(symbol: search.isEmpty ? "clock.fill" : "magnifyingglass",
+                    CleanNotice(symbol: search.isEmpty ? "clock.fill" : "magnifyingglass",
                                   title: search.isEmpty ? "Nothing here yet" : "No matches",
                                   text: search.isEmpty
                                       ? "Foods you log show up here so you can add them again with one tap."
@@ -94,11 +94,11 @@ struct RecentFoodsView: View {
             .safeAreaInset(edge: .bottom) {
                 if !Calendar.current.isDateInToday(logDay) {
                     Text("Adding to \(logDay.dayTitle)")
-                        .font(Retro.display(15))
-                        .foregroundStyle(Retro.ink)
+                        .font(.system(.subheadline, weight: .medium))
+                        .foregroundStyle(Clean.ink)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
-                        .retroCard(radius: 18)
+                        .cleanCard(radius: 18)
                         .padding(.bottom, 8)
                 }
             }
@@ -115,23 +115,23 @@ struct RecentFoodsView: View {
                     .frame(width: 36, height: 44)
                     .contentShape(.rect)
             }
-            .buttonStyle(.retroPress)
+            .buttonStyle(.cleanPress)
             .accessibilityLabel(isFavorite ? "Remove \(template.name) from favorites" : "Add \(template.name) to favorites")
 
             Button { add(template) } label: {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(template.name).lineLimit(2).multilineTextAlignment(.leading)
-                        Text(template.detail).font(Retro.finePrint).foregroundStyle(Retro.dim)
+                        Text(template.detail).font(Clean.finePrint).foregroundStyle(Clean.dim)
                     }
                     Spacer(minLength: 4)
-                    if count > 1 { Text("×\(count)").font(Retro.display(16)) }
-                    RetroBadge(symbol: count > 0 ? "checkmark" : "plus", fill: count > 0 ? Retro.soft : Retro.red,
-                                 tint: count > 0 ? Retro.ink : Retro.white)
+                    if count > 1 { Text("×\(count)").font(.system(.callout, weight: .semibold)) }
+                    CleanBadge(symbol: count > 0 ? "checkmark" : "plus", fill: count > 0 ? Clean.soft : Clean.primary,
+                                 tint: count > 0 ? Clean.ink : Clean.onPrimary)
                 }
                 .contentShape(.rect)
             }
-            .buttonStyle(.retroPress)
+            .buttonStyle(.cleanPress)
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel("Add \(template.name), \(template.detail)")

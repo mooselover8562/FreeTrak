@@ -71,7 +71,7 @@
 		BA7C100130F0000100A1B2C3 /* Exceptions for "Calorie" folder in "CalorieWidgetExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Retro.swift,
+				Clean.swift,
 				Theme.swift,
 			);
 			target = BA4B993330B5221600F983B2 /* CalorieWidgetExtension */;
