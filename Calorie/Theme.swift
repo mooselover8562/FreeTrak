@@ -2,7 +2,7 @@
 //  Theme.swift
 //  Calorie
 //
-//  Hex colors and daily macro targets.
+//  Hex colors and daily nutrition targets.
 //
 
 import SwiftUI
@@ -31,4 +31,15 @@ struct MacroGoals: Equatable {
         return MacroGoals(protein: protein.rounded(), carbs: (rest * 0.55 / 4).rounded(),
                           fat: (rest * 0.45 / 9).rounded())
     }
+}
+
+/// Daily targets for everything besides calories and macros. Sources are listed in SourcesView.
+enum NutrientTargets {
+    /// A goal to reach: 14 g for every 1,000 kcal.
+    static func fiber(calories: Int) -> Double { (Double(max(calories, 0)) * 14 / 1000).rounded() }
+    /// A limit in grams for total sugar. The lower limits people quote cover added sugar only,
+    /// which most food data doesn't list separately.
+    static let sugar = 90.0
+    /// A limit in milligrams.
+    static let sodium = 2300.0
 }

@@ -258,11 +258,7 @@ private struct FoodAmountView: View {
                 }
             }
 
-            Section("Nutrition") {
-                LabeledContent("Protein", value: draft.protein.formatted(.number.precision(.fractionLength(0))) + " g")
-                LabeledContent("Carbs", value: draft.carbs.formatted(.number.precision(.fractionLength(0))) + " g")
-                LabeledContent("Fat", value: draft.fat.formatted(.number.precision(.fractionLength(0))) + " g")
-            }
+            NutritionSection(draft: draft)
         }
         // Switching to grams keeps the same weight; picking a portion starts at one of it.
         .onChange(of: portion) { old, new in

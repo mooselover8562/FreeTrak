@@ -21,6 +21,10 @@ nonisolated struct FoodItem: Identifiable, Hashable, Sendable {
     let proteinPer100g: Double
     let carbsPer100g: Double
     let fatPer100g: Double
+    /// Nil when the source doesn't say. Sodium is in milligrams.
+    var fiberPer100g: Double?
+    var sugarPer100g: Double?
+    var sodiumPer100g: Double?
     /// Most usual portion first. Can be empty.
     let portions: [Portion]
 
@@ -40,6 +44,9 @@ extension FoodItem {
                           protein: proteinPer100g * factor,
                           carbs: carbsPer100g * factor,
                           fat: fatPer100g * factor,
+                          fiber: fiberPer100g.map { $0 * factor },
+                          sugar: sugarPer100g.map { $0 * factor },
+                          sodium: sodiumPer100g.map { $0 * factor },
                           source: .search)
     }
 }
@@ -55,7 +62,7 @@ nonisolated struct BasicFoods: Sendable {
             let g: Double
         }
         let n: String
-        /// kcal, protein, carbs and fat per 100 g.
+        /// kcal, protein, carbs, fat, fiber and sugar in grams, then sodium in milligrams, per 100 g.
         let v: [Double]
         let s: [Serving]
         let a: [String]?
@@ -80,10 +87,12 @@ nonisolated struct BasicFoods: Sendable {
         }
         let records = try JSONDecoder().decode([Record].self, from: Data(contentsOf: url))
         foods = records.compactMap { record in
-            guard record.v.count == 4 else { return nil }
+            guard record.v.count == 7 else { return nil }
             let item = FoodItem(id: "basic-" + record.n, name: record.n,
                                 kcalPer100g: record.v[0], proteinPer100g: record.v[1],
                                 carbsPer100g: record.v[2], fatPer100g: record.v[3],
+                                fiberPer100g: record.v[4], sugarPer100g: record.v[5],
+                                sodiumPer100g: record.v[6],
                                 portions: record.s.map { FoodItem.Portion(name: $0.n, grams: $0.g) })
             return Indexed(item: item,
                            words: Self.words(record.n),

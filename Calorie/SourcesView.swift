@@ -41,6 +41,14 @@ enum HealthSources {
             title: "Institute of Medicine. Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids. National Academies Press, 2005.",
             url: URL(string: "https://nap.nationalacademies.org/catalog/10490")!),
         HealthSource(
+            use: "Fiber goal (14 g per 1,000 calories) and sodium limit (2,300 mg)",
+            title: "U.S. Food and Drug Administration. Daily Value on the Nutrition and Supplement Facts Labels.",
+            url: URL(string: "https://www.fda.gov/food/nutrition-facts-label/daily-value-nutrition-and-supplement-facts-labels")!),
+        HealthSource(
+            use: "Total sugar limit (90 g)",
+            title: "Regulation (EU) No 1169/2011, Annex XIII: Reference intakes for adults.",
+            url: URL(string: "https://www.legislation.gov.uk/eur/2011/1169/annex/XIII")!),
+        HealthSource(
             use: "General healthy eating guidance",
             title: "U.S. Department of Agriculture and U.S. Department of Health and Human Services. Dietary Guidelines for Americans.",
             url: URL(string: "https://www.dietaryguidelines.gov/")!),
@@ -73,7 +81,7 @@ struct SourcesView: View {
                     .accessibilityHint("Opens the source in Safari")
                 }
             } footer: {
-                Text("Calories per day are estimated with the Mifflin-St Jeor equation, multiplied by a standard activity factor (1.2 to 1.9). Changing your weight by about 1 kg takes roughly 7,700 kcal, so the daily adjustment is your weekly pace × 1,100 kcal. Goals are never set below 1,200 kcal (women) or 1,500 kcal (men). Protein is 1.6 g per kg of body weight, and the remaining calories are split 55% carbs and 45% fat. For comparison, the Institute of Medicine recommends 45–65% of calories from carbs and 20–35% from fat. These are estimates for healthy adults, not medical advice.")
+                Text("Calories per day are estimated with the Mifflin-St Jeor equation, multiplied by a standard activity factor (1.2 to 1.9). Changing your weight by about 1 kg takes roughly 7,700 kcal, so the daily adjustment is your weekly pace × 1,100 kcal. Goals are never set below 1,200 kcal (women) or 1,500 kcal (men). Protein is 1.6 g per kg of body weight, and the remaining calories are split 55% carbs and 45% fat. For comparison, the Institute of Medicine recommends 45–65% of calories from carbs and 20–35% from fat. The fiber goal is 14 g per 1,000 kcal, which matches the FDA’s 28 g at 2,000 kcal. The sodium limit is the FDA’s 2,300 mg. The sugar limit is 90 g of total sugar, which includes the natural sugar in fruit and milk. These are estimates for healthy adults, not medical advice.")
             }
 
             Section {} footer: {

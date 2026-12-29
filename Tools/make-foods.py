@@ -29,8 +29,9 @@ def main(source, target):
         key = name.lower()
         if key in seen or (key in exact and key != food["description"].lower()):
             continue
+        # kcal, protein, carbs, fat, fiber, sugar (all grams), sodium (mg)
         amounts = {n["nutrient"]["number"]: n.get("amount") for n in food["foodNutrients"]}
-        per100 = [amounts.get(number) for number in ("208", "203", "205", "204")]
+        per100 = [amounts.get(number) for number in ("208", "203", "205", "204", "291", "269", "307")]
         if per100[0] is None:
             continue
         seen.add(key)

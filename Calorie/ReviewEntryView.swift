@@ -32,6 +32,13 @@ struct EntryFormSections: View {
             macroField("Carbs", value: $draft.carbs)
             macroField("Fat", value: $draft.fat)
         }
+
+        // Left blank when unknown.
+        Section("Other nutrients") {
+            optionalField("Fiber (g)", value: $draft.fiber)
+            optionalField("Sugar (g)", value: $draft.sugar)
+            optionalField("Sodium (mg)", value: $draft.sodium)
+        }
     }
 
     private func macroField(_ title: String, value: Binding<Double>) -> some View {
@@ -40,6 +47,34 @@ struct EntryFormSections: View {
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
         }
+    }
+
+    private func optionalField(_ title: String, value: Binding<Double?>) -> some View {
+        LabeledContent(title) {
+            TextField("Unknown", value: value, format: .number.precision(.fractionLength(0)))
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+        }
+    }
+}
+
+/// What's in the chosen amount of a food, for the search and barcode screens.
+struct NutritionSection: View {
+    let draft: DraftEntry
+
+    var body: some View {
+        Section("Nutrition") {
+            row("Protein", draft.protein)
+            row("Carbs", draft.carbs)
+            row("Fat", draft.fat)
+            row("Fiber", draft.fiber)
+            row("Sugar", draft.sugar)
+            row("Sodium", draft.sodium, unit: "mg")
+        }
+    }
+
+    private func row(_ title: String, _ value: Double?, unit: String = "g") -> some View {
+        LabeledContent(title, value: value.map { "\(Int($0.rounded()).formatted()) \(unit)" } ?? "Unknown")
     }
 }
 

@@ -2,7 +2,7 @@
 //  CleanDayLog.swift
 //  Calorie
 //
-//  The front screen: calories and macros left, with the day's meals below them.
+//  The front screen: calories and nutrients left, with the day's meals below them.
 //
 
 import SwiftUI
@@ -39,6 +39,10 @@ struct CleanDayLog: View {
     private func total(_ keyPath: KeyPath<FoodEntry, Double>) -> Double {
         entries.reduce(0) { $0 + $1[keyPath: keyPath] }
     }
+    /// Meals where the amount is unknown count as zero.
+    private func total(_ keyPath: KeyPath<FoodEntry, Double?>) -> Double {
+        entries.reduce(0) { $0 + ($1[keyPath: keyPath] ?? 0) }
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -51,7 +55,7 @@ struct CleanDayLog: View {
                     CaloriesCard(eaten: totalCalories, goal: goal)
                         .animation(reduceMotion ? nil : .spring(duration: 0.8, bounce: 0.15), value: totalCalories)
                         .padding(.bottom, Clean.gap)
-                    macros
+                    nutrients
                         .animation(reduceMotion ? nil : .spring(duration: 0.8, bounce: 0.15), value: totalCalories)
                         .padding(.bottom, Clean.gap)
                     if AIProvider.current.apiKey == nil { setupCard }
@@ -127,45 +131,29 @@ struct CleanDayLog: View {
         .accessibilityLabel(title)
     }
 
-    // MARK: - Macros
+    // MARK: - Nutrients
 
-    private var macros: some View {
+    private var nutrients: some View {
         let goals = MacroGoals.recommended(calories: goal, weightKg: weightKg)
-        return HStack(spacing: Clean.gap) {
-            macro("Protein", total(\.protein), goals.protein, Clean.protein)
-            macro("Carbs", total(\.carbs), goals.carbs, Clean.carbs)
-            macro("Fat", total(\.fat), goals.fat, Clean.fat)
-        }
-    }
-
-    private func macro(_ label: String, _ value: Double, _ goal: Double, _ color: Color) -> some View {
-        let grams = Int(goal.rounded()) - Int(value.rounded())
-        return VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 4) {
-                Text(label).font(.system(.subheadline, weight: .medium))
-                Spacer(minLength: 0)
-                MacroRing(used: goal > 0 ? value / goal : 0, color: color)
-                    .frame(width: 30, height: 30)
-                    .padding(.trailing, -2)
+        return Grid(horizontalSpacing: 18, verticalSpacing: 15) {
+            GridRow {
+                NutrientCell(name: "Protein", eaten: total(\.protein), target: goals.protein, color: Clean.protein)
+                NutrientCell(name: "Carbs", eaten: total(\.carbs), target: goals.carbs, color: Clean.carbs)
+                NutrientCell(name: "Fat", eaten: total(\.fat), target: goals.fat, color: Clean.fat)
             }
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(abs(grams).formatted())
-                    .font(.system(.title, weight: .bold))
-                    .contentTransition(.numericText(value: Double(grams)))
-                Text(grams >= 0 ? "g left" : "g over")
-                    .font(.system(.footnote, weight: .medium))
-                    .foregroundStyle(grams >= 0 ? Clean.dim : Clean.alert)
+            GridRow {
+                NutrientCell(name: "Fiber", eaten: total(\.fiber), target: NutrientTargets.fiber(calories: goal),
+                             color: Clean.fiber, kind: .minimum)
+                NutrientCell(name: "Sugar", eaten: total(\.sugar), target: NutrientTargets.sugar,
+                             color: Clean.sugar, kind: .limit)
+                NutrientCell(name: "Sodium", eaten: total(\.sodium), target: NutrientTargets.sodium,
+                             color: Clean.sodium, unit: "mg", kind: .limit)
             }
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .padding(.horizontal, 13)
-        .padding(.top, 12)
-        .padding(.bottom, 13)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.top, 15)
+        .padding(.bottom, 19)
         .cleanCard()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label), \(Int(value.rounded())) of \(Int(goal.rounded())) grams")
     }
 
     // MARK: - Meals
@@ -279,8 +267,8 @@ struct CleanDayLog: View {
                 .accessibilityLabel("\(entry.calories) calories")
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 10)
-        .frame(minHeight: 59)
+        .padding(.vertical, 7)
+        .frame(minHeight: 53)
         .contentShape(.rect)
     }
 
@@ -304,7 +292,7 @@ struct CleanDayLog: View {
     }
 }
 
-/// Calories left as a big number over a bar that fills through the day.
+/// Calories left as a big number over dots that empty through the day.
 struct CaloriesCard: View {
     let eaten: Int
     let goal: Int
@@ -328,15 +316,47 @@ struct CaloriesCard: View {
                 .minimumScaleFactor(0.6)
                 .frame(height: 74)
                 .padding(.leading, -3)
-            CalorieBar(used: goal > 0 ? Double(eaten) / Double(goal) : 0, fill: isOver ? Clean.alert : Clean.ink)
-                .padding(.top, 8)
+            DotGauge(used: goal > 0 ? Double(eaten) / Double(goal) : 0)
+                .padding(.top, 10)
         }
         .padding(.horizontal, 20)
         .padding(.top, 16)
-        .padding(.bottom, 21)
+        .padding(.bottom, 19)
         .cleanCard()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(abs(left).formatted()) calories \(isOver ? "over" : "left of") \(goal.formatted())")
+    }
+}
+
+/// One nutrient: how much is left, over a bar that fills as it's eaten.
+private struct NutrientCell: View {
+    enum Kind { case target, minimum, limit }
+
+    let name: String
+    let eaten: Double
+    let target: Double
+    let color: Color
+    var unit = "g"
+    var kind = Kind.target
+
+    var body: some View {
+        let left = Int(target.rounded()) - Int(eaten.rounded())
+        // Going past a minimum is good, so it never turns red.
+        let isAlert = left < 0 && kind != .minimum
+        VStack(alignment: .leading, spacing: 0) {
+            Text(name).font(.system(.subheadline, weight: .medium))
+            // One piece of text, so a long amount shrinks evenly.
+            Text("\(Text(abs(left).formatted()).font(.system(.title2, weight: .bold))) \(Text(unit + (left >= 0 ? " left" : " over")).font(.system(.footnote, weight: .medium)).foregroundStyle(isAlert ? Clean.alert : Clean.dim))")
+                .contentTransition(.numericText(value: Double(left)))
+                .frame(height: 30)
+                .padding(.bottom, 5)
+            NutrientBar(used: target > 0 ? eaten / target : 0, color: isAlert && kind == .limit ? Clean.alert : color)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name), \(Int(eaten.rounded())) of \(Int(target.rounded())) \(unit == "mg" ? "milligrams" : "grams")")
     }
 }
 

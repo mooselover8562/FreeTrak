@@ -58,6 +58,9 @@ struct EditEntryView: View {
         entry.protein = draft.protein
         entry.carbs = draft.carbs
         entry.fat = draft.fat
+        entry.fiber = draft.fiber
+        entry.sugar = draft.sugar
+        entry.sodium = draft.sodium
         entry.timestamp = timestamp
         Haptics.saved()
         dismiss()

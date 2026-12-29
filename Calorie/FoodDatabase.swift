@@ -14,6 +14,10 @@ struct ScannedProduct {
     let proteinPer100g: Double
     let carbsPer100g: Double
     let fatPer100g: Double
+    /// Nil when the source doesn't say. Sodium is in milligrams.
+    var fiberPer100g: Double?
+    var sugarPer100g: Double?
+    var sodiumPer100g: Double?
 
     func draft(grams: Double) -> DraftEntry {
         let factor = grams / 100
@@ -22,6 +26,9 @@ struct ScannedProduct {
                           protein: proteinPer100g * factor,
                           carbs: carbsPer100g * factor,
                           fat: fatPer100g * factor,
+                          fiber: fiberPer100g.map { $0 * factor },
+                          sugar: sugarPer100g.map { $0 * factor },
+                          sodium: sodiumPer100g.map { $0 * factor },
                           source: .barcode)
     }
 }
@@ -90,7 +97,10 @@ enum FoodDatabase {
                               kcalPer100g: kcal,
                               proteinPer100g: n.protein ?? 0,
                               carbsPer100g: n.carbs ?? 0,
-                              fatPer100g: n.fat ?? 0)
+                              fatPer100g: n.fat ?? 0,
+                              fiberPer100g: n.fiberGrams,
+                              sugarPer100g: n.sugarGrams,
+                              sodiumPer100g: n.sodiumMilligrams)
     }
 }
 
@@ -149,7 +159,8 @@ nonisolated private struct OFFProduct: Decodable {
         return FoodItem(id: "off-" + code, name: name,
                         brand: brand.flatMap { $0.isEmpty ? nil : $0 == $0.lowercased() ? $0.capitalized : $0 },
                         kcalPer100g: kcal, proteinPer100g: protein, carbsPer100g: carbs, fatPer100g: fat,
-                        portions: portions)
+                        fiberPer100g: nutriments.fiberGrams, sugarPer100g: nutriments.sugarGrams,
+                        sodiumPer100g: nutriments.sodiumMilligrams, portions: portions)
     }
 }
 
@@ -159,10 +170,15 @@ nonisolated private struct OFFNutriments: Decodable {
     var protein: Double?
     var carbs: Double?
     var fat: Double?
+    var fiber: Double?
+    var sugar: Double?
+    /// In grams, unlike on food labels.
+    var sodium: Double?
 
     enum CodingKeys: String, CodingKey {
         case kcal = "energy-kcal_100g", kj = "energy_100g", searchKj = "energy-kj_100g"
         case protein = "proteins_100g", carbs = "carbohydrates_100g", fat = "fat_100g"
+        case fiber = "fiber_100g", sugar = "sugars_100g", sodium = "sodium_100g"
     }
 
     init() {}
@@ -174,6 +190,19 @@ nonisolated private struct OFFNutriments: Decodable {
         protein = c.lenientDouble(.protein)
         carbs = c.lenientDouble(.carbs)
         fat = c.lenientDouble(.fat)
+        fiber = c.lenientDouble(.fiber)
+        sugar = c.lenientDouble(.sugar)
+        sodium = c.lenientDouble(.sodium)
+    }
+
+    // Values that can't be right are treated as missing.
+    var fiberGrams: Double? { Self.possible(fiber) }
+    var sugarGrams: Double? { Self.possible(sugar) }
+    /// Pure salt is about 39% sodium.
+    var sodiumMilligrams: Double? { Self.possible(sodium, upTo: 40).map { $0 * 1000 } }
+
+    private static func possible(_ grams: Double?, upTo limit: Double = 100) -> Double? {
+        grams.flatMap { (0...limit).contains($0) ? $0 : nil }
     }
 }
 

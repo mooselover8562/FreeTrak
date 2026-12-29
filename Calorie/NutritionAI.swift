@@ -156,10 +156,14 @@ nonisolated struct NutritionEstimate: Decodable {
     let protein: Double
     let carbs: Double
     let fat: Double
+    // Optional, so an answer without them still counts.
+    let fiber: Double?
+    let sugar: Double?
+    let sodium: Double?
 
     func draft(source: EntrySource) -> DraftEntry {
         DraftEntry(name: name, calories: Int(calories.rounded()), protein: protein,
-                   carbs: carbs, fat: fat, source: source)
+                   carbs: carbs, fat: fat, fiber: fiber, sugar: sugar, sodium: sodium, source: source)
     }
 }
 
@@ -188,7 +192,10 @@ enum NutritionAI {
         ("calories", "number", "Total kilocalories"),
         ("protein", "number", "Total protein in grams"),
         ("carbs", "number", "Total carbohydrates in grams"),
-        ("fat", "number", "Total fat in grams")
+        ("fat", "number", "Total fat in grams"),
+        ("fiber", "number", "Total dietary fiber in grams"),
+        ("sugar", "number", "Total sugars in grams, both natural and added"),
+        ("sodium", "number", "Total sodium in milligrams, including salt used in cooking")
     ]
 
     /// JSON Schema for the estimate. Gemini's schema dialect wants uppercase type names.

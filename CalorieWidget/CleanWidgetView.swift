@@ -2,7 +2,7 @@
 //  CleanWidgetView.swift
 //  CalorieWidget
 //
-//  The home screen widgets: the app's big number, calorie bar and macro rings on a plain card.
+//  The home screen widgets: the app's big number, calorie dots and macro bars on a plain card.
 //
 
 import WidgetKit
@@ -25,7 +25,7 @@ struct CleanWidgetView: View {
         Group {
             switch family {
             case .systemMedium: medium
-            default: calories(number: 50, bar: 10)
+            default: calories(number: 50, columns: 14)
             }
         }
         .padding(18)
@@ -41,28 +41,28 @@ struct CleanWidgetView: View {
 
     private var medium: some View {
         HStack(spacing: 24) {
-            calories(number: 56, bar: 11)
+            calories(number: 56, columns: 16)
             VStack(spacing: 0) {
                 ForEach(entry.macros) { macro in
-                    HStack(spacing: 10) {
-                        ring(macro, lineWidth: 4.5).frame(width: 30, height: 30)
-                        VStack(alignment: .leading, spacing: 0) {
+                    VStack(spacing: 4) {
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
                             Text(macro.name).font(.system(size: 12, weight: .medium)).foregroundStyle(dim)
+                            Spacer(minLength: 0)
                             grams(macro, size: 16, unit: 12)
                         }
-                        Spacer(minLength: 0)
+                        NutrientBar(used: macro.used, color: isFullColor ? macro.color : .white, track: track, height: 6)
                     }
                     .frame(maxHeight: .infinity)
                 }
             }
-            .frame(width: 112)
+            .frame(width: 128)
         }
     }
 
     // MARK: Pieces
 
-    /// Just the number while there are calories left, centered above the bar. Over the goal, a line says so.
-    private func calories(number: CGFloat, bar: CGFloat) -> some View {
+    /// Just the number while there are calories left, centered above the dots. Over the goal, a line says so.
+    private func calories(number: CGFloat, columns: Int) -> some View {
         VStack(spacing: 0) {
             VStack(spacing: 0) {
                 Text(abs(entry.remaining).formatted())
@@ -79,12 +79,8 @@ struct CleanWidgetView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.5)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            CalorieBar(used: used, fill: countColor, track: track, height: bar)
+            DotGauge(used: used, columns: columns, lit: ink, unlit: track, marker: isFullColor ? Clean.marker : .white)
         }
-    }
-
-    private func ring(_ macro: WidgetMacro, lineWidth: CGFloat) -> some View {
-        MacroRing(used: macro.used, color: isFullColor ? macro.color : .white, track: track, lineWidth: lineWidth)
     }
 
     private func grams(_ macro: WidgetMacro, size: CGFloat, unit: CGFloat) -> some View {

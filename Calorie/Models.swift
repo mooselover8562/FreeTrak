@@ -27,29 +27,39 @@ final class FoodEntry {
     var protein: Double
     var carbs: Double
     var fat: Double
+    /// Nil when unknown, such as for quick adds. Sodium is in milligrams.
+    var fiber: Double?
+    var sugar: Double?
+    var sodium: Double?
     var sourceRaw: String
     var timestamp: Date
 
     var source: EntrySource { EntrySource(rawValue: sourceRaw) ?? .quick }
 
     init(name: String, calories: Int, protein: Double = 0, carbs: Double = 0,
-         fat: Double = 0, source: EntrySource, timestamp: Date = .now) {
+         fat: Double = 0, fiber: Double? = nil, sugar: Double? = nil, sodium: Double? = nil,
+         source: EntrySource, timestamp: Date = .now) {
         self.name = name
         self.calories = calories
         self.protein = protein
         self.carbs = carbs
         self.fat = fat
+        self.fiber = fiber
+        self.sugar = sugar
+        self.sodium = sodium
         self.sourceRaw = source.rawValue
         self.timestamp = timestamp
     }
 
     convenience init(_ draft: DraftEntry, timestamp: Date = .now) {
         self.init(name: draft.name, calories: draft.calories, protein: draft.protein,
-                  carbs: draft.carbs, fat: draft.fat, source: draft.source, timestamp: timestamp)
+                  carbs: draft.carbs, fat: draft.fat, fiber: draft.fiber, sugar: draft.sugar,
+                  sodium: draft.sodium, source: draft.source, timestamp: timestamp)
     }
 
     var template: FoodTemplate {
-        FoodTemplate(name: name, calories: calories, protein: protein, carbs: carbs, fat: fat, source: source)
+        FoodTemplate(name: name, calories: calories, protein: protein, carbs: carbs, fat: fat,
+                     fiber: fiber, sugar: sugar, sodium: sodium, source: source)
     }
 }
 
@@ -61,6 +71,9 @@ final class SavedFood {
     var protein: Double
     var carbs: Double
     var fat: Double
+    var fiber: Double?
+    var sugar: Double?
+    var sodium: Double?
     var sourceRaw: String
     var createdAt: Date
 
@@ -70,12 +83,16 @@ final class SavedFood {
         protein = template.protein
         carbs = template.carbs
         fat = template.fat
+        fiber = template.fiber
+        sugar = template.sugar
+        sodium = template.sodium
         sourceRaw = template.source.rawValue
         createdAt = .now
     }
 
     var template: FoodTemplate {
         FoodTemplate(name: name, calories: calories, protein: protein, carbs: carbs, fat: fat,
+                     fiber: fiber, sugar: sugar, sodium: sodium,
                      source: EntrySource(rawValue: sourceRaw) ?? .quick)
     }
 }
@@ -87,6 +104,9 @@ struct FoodTemplate: Hashable {
     var protein: Double
     var carbs: Double
     var fat: Double
+    var fiber: Double?
+    var sugar: Double?
+    var sodium: Double?
     var source: EntrySource
 
     /// Same name and calories counts as the same food.
@@ -94,7 +114,7 @@ struct FoodTemplate: Hashable {
 
     func makeEntry(at timestamp: Date) -> FoodEntry {
         FoodEntry(name: name, calories: calories, protein: protein, carbs: carbs, fat: fat,
-                  source: source, timestamp: timestamp)
+                  fiber: fiber, sugar: sugar, sodium: sodium, source: source, timestamp: timestamp)
     }
 
     var detail: String {
@@ -111,13 +131,17 @@ struct DraftEntry {
     var protein: Double
     var carbs: Double
     var fat: Double
+    var fiber: Double?
+    var sugar: Double?
+    var sodium: Double?
     var source: EntrySource
 }
 
 extension DraftEntry {
     init(_ entry: FoodEntry) {
         self.init(name: entry.name, calories: entry.calories, protein: entry.protein,
-                  carbs: entry.carbs, fat: entry.fat, source: entry.source)
+                  carbs: entry.carbs, fat: entry.fat, fiber: entry.fiber, sugar: entry.sugar,
+                  sodium: entry.sodium, source: entry.source)
     }
 }
 

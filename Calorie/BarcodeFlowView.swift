@@ -94,11 +94,7 @@ struct BarcodeFlowView: View {
                 }
             }
 
-            Section("Nutrition") {
-                LabeledContent("Protein", value: draft.protein.formatted(.number.precision(.fractionLength(0))) + " g")
-                LabeledContent("Carbs", value: draft.carbs.formatted(.number.precision(.fractionLength(0))) + " g")
-                LabeledContent("Fat", value: draft.fat.formatted(.number.precision(.fractionLength(0))) + " g")
-            }
+            NutritionSection(draft: draft)
         }
         .cleanAction("Add \(draft.calories.formatted()) calories", isDisabled: grams <= 0, savesWork: true) {
             context.insert(FoodEntry(product.draft(grams: grams), timestamp: .logTimestamp(for: logDay)))
