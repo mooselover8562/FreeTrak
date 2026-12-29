@@ -21,7 +21,7 @@ struct EntryFormSections: View {
                 TextField("kcal", value: $draft.calories, format: .number)
                     .keyboardType(.numberPad)
                     .multilineTextAlignment(.trailing)
-                    .font(Cartoon.display(24))
+                    .font(Retro.display(22))
             }
         } footer: {
             if let caloriesFooter { Text(caloriesFooter) }
@@ -58,13 +58,13 @@ struct ReviewEntryView: View {
     }
 
     var body: some View {
-        CartoonForm(subtitle: "Check the estimate", onClose: onClose) {
-            CartoonCount(calories: draft.calories, caption: "Calories, about")
+        RetroForm(subtitle: "Check the estimate", onClose: onClose) {
+            RetroCount(calories: draft.calories, caption: "Calories, about")
                 .containerValue(\.isBareRow, true)
             EntryFormSections(draft: $draft,
                               caloriesFooter: "Estimates can be off. Adjust anything that looks wrong.")
         }
-        .cartoonAction("Add \(draft.calories.formatted()) calories", isDisabled: draft.calories <= 0, savesWork: true) {
+        .retroAction("Add \(draft.calories.formatted()) calories", isDisabled: draft.calories <= 0, savesWork: true) {
             context.insert(FoodEntry(draft, timestamp: .logTimestamp(for: logDay)))
             Haptics.saved()
             onSaved()

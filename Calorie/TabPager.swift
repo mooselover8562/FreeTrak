@@ -54,15 +54,12 @@ private struct TabPage<Content: View>: View {
     let size: CGSize
     let insets: EdgeInsets
     @ViewBuilder var content: Content
-    @State private var isVisible = true
 
     var body: some View {
         content
             .safeAreaPadding(insets)
             .frame(width: size.width, height: size.height)
             .clipped()
-            .environment(\.isPageVisible, isVisible)
-            .onScrollVisibilityChange(threshold: 0.001) { isVisible = $0 }
             // VoiceOver reads only the page that's showing.
             .accessibilityHidden(!isSelected)
     }

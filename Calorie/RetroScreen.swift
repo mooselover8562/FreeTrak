@@ -1,43 +1,40 @@
 //
-//  CartoonScreen.swift
+//  RetroScreen.swift
 //  Calorie
 //
-//  Shared pieces for the screens opened from the front page: backdrop, form cards, buttons and pickers.
+//  Shared pieces for the screens opened from the front page: form cards, buttons and pickers.
 //
 
 import SwiftUI
 
 extension ContainerValues {
-    /// Content of a `CartoonForm` that sits straight on the backdrop instead of in a card.
+    /// Content of a `RetroForm` that sits straight on the background instead of in a card.
     @Entry var isBareRow = false
 }
 
-/// A scrolling form on the sunburst. Takes the same `Section` content as `Form` and draws each one as a card.
-struct CartoonForm<Content: View>: View {
-    /// Small lettering in the bar.
+/// A scrolling form. Takes the same `Section` content as `Form` and draws each one as a card.
+struct RetroForm<Content: View>: View {
+    /// Name in the bar.
     let subtitle: String
-    /// Big outlined lettering at the top. Leave out when the content has its own.
+    /// Big title at the top. Leave out when the content has its own.
     var title: String?
     var onClose: (() -> Void)?
     /// Set on steps in a flow, where the corner button goes back instead of closing.
     var closeIsBack = false
     @ViewBuilder var content: Content
 
-    @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
 
     var body: some View {
-        let palette = CartoonTheme(index: themeIndex).palette
         ScrollView {
-            VStack(spacing: 20) {
-                if let title { CartoonTitle(text: title) }
+            VStack(spacing: 14) {
+                if let title { RetroTitle(text: title) }
                 Group(sections: content) { sections in
                     ForEach(sections) { section in
                         VStack(alignment: .leading, spacing: 9) {
                             section.header
-                                .font(Cartoon.display(22, relativeTo: .title3))
-                                .kerning(0.4)
-                                .padding(.horizontal, 6)
-                                .foregroundStyle(palette.header)
+                                .font(Retro.display(17, relativeTo: .headline))
+                                .padding(.horizontal, 4)
+                                .foregroundStyle(Retro.print)
                                 .accessibilityAddTraits(.isHeader)
                             if section.content.first?.containerValues.isBareRow == true {
                                 section.content
@@ -45,27 +42,27 @@ struct CartoonForm<Content: View>: View {
                                 card(section.content)
                             }
                             section.footer
-                                .font(Cartoon.finePrint)
-                                .padding(.horizontal, 6)
-                                .foregroundStyle(palette.header.opacity(0.9))
+                                .font(Retro.finePrint)
+                                .padding(.horizontal, 4)
+                                .foregroundStyle(Retro.print)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
-            .padding(.horizontal, 22)
+            .padding(.horizontal, Retro.margin)
             .padding(.top, 4)
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .cartoonScreen(subtitle, palette: palette, closeIsBack: closeIsBack, onClose: onClose)
+        .retroScreen(subtitle, closeIsBack: closeIsBack, onClose: onClose)
     }
 
     private func card(_ rows: SubviewsCollection) -> some View {
         VStack(spacing: 0) {
             ForEach(rows) { row in
-                if row.id != rows.first?.id { DashedLine() }
+                if row.id != rows.first?.id { RowDivider() }
                 row
                     .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
                     .padding(.vertical, 9)
@@ -73,38 +70,29 @@ struct CartoonForm<Content: View>: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 3)
-        .cartoonCard()
+        .retroCard()
     }
 }
 
-extension Cartoon {
-    /// Plain rounded type for long passages, which the lettering fonts make hard to read.
-    static let finePrint = Font.system(.footnote, design: .rounded, weight: .semibold)
-    /// For keys and model names, where letters like I and l must look different.
-    static let code = Font.system(.subheadline, design: .monospaced, weight: .medium)
-}
-
 extension View {
-    /// Backdrop, lettering, colors and bar for a cartoon screen inside a NavigationStack.
-    func cartoonScreen(_ subtitle: String, palette: CartoonTheme.Palette, closeIsBack: Bool = false,
+    /// Background, lettering, colors and bar for a screen inside a NavigationStack.
+    func retroScreen(_ subtitle: String, closeIsBack: Bool = false,
                        onClose: (() -> Void)?) -> some View {
         self
-            .font(Cartoon.display(18))
-            .foregroundStyle(Cartoon.ink)
-            .tint(Cartoon.ink)
-            .labeledContentStyle(CartoonLabeledContentStyle())
-            .buttonStyle(CartoonRowStyle())
-            .toggleStyle(CartoonToggleStyle())
-            // Cards are always light, even when the sky and status bar are dark.
-            .environment(\.colorScheme, .light)
-            .background { CartoonBackdrop(palette: palette) }
+            .font(Retro.display(17))
+            .foregroundStyle(Retro.ink)
+            .tint(Retro.ink)
+            .labeledContentStyle(RetroLabeledContentStyle())
+            .buttonStyle(RetroRowStyle())
+            .toggleStyle(RetroToggleStyle())
+            .background { Retro.body.ignoresSafeArea() }
             .navigationTitle(subtitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Text(subtitle)
-                        .font(Cartoon.script(22, bold: true, relativeTo: .headline))
-                        .foregroundStyle(palette.header)
+                        .font(Retro.display(18, relativeTo: .headline))
+                        .foregroundStyle(Retro.print)
                         .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 }
                 if let onClose {
@@ -114,12 +102,14 @@ extension View {
                             onClose()
                         } label: {
                             Image(systemName: closeIsBack ? "chevron.left" : "xmark")
-                                .font(.system(size: 19, weight: .black))
-                                .foregroundStyle(palette.header)
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(Retro.ink)
+                                .frame(width: 40, height: 40)
+                                .retroCard(radius: 20)
                                 .frame(width: 44, height: 44)
                                 .contentShape(.rect)
                         }
-                        .buttonStyle(.cartoonPress)
+                        .buttonStyle(.retroPress)
                         .accessibilityLabel(closeIsBack ? "Back" : "Close")
                     }
                     .sharedBackgroundVisibility(.hidden)
@@ -128,104 +118,82 @@ extension View {
     }
 
     /// Pins the screen's main button to the bottom, above the keyboard.
-    func cartoonAction(_ title: String, symbol: String? = nil, isBusy: Bool = false, isDisabled: Bool = false,
+    func retroAction(_ title: String, symbol: String? = nil, isBusy: Bool = false, isDisabled: Bool = false,
                        savesWork: Bool = false, action: @escaping () -> Void) -> some View {
         safeAreaInset(edge: .bottom) {
-            CartoonActionButton(title: title, symbol: symbol, isBusy: isBusy, savesWork: savesWork, action: action)
+            RetroActionButton(title: title, symbol: symbol, isBusy: isBusy, savesWork: savesWork, action: action)
                 .disabled(isDisabled || isBusy)
-                .padding(.horizontal, 22)
+                .padding(.horizontal, Retro.margin)
                 .padding(.vertical, 10)
         }
     }
 }
 
-/// Turning sunburst, a low hill and aged paper.
-struct CartoonBackdrop: View {
-    let palette: CartoonTheme.Palette
-
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            Sunburst(palette: palette)
-            Hill()
-                .fill(palette.ground)
-                .stroke(Cartoon.ink, lineWidth: 4)
-                .frame(height: 130)
-                .padding(.bottom, -10)
-            Image("Paper").resizable().opacity(0.9)
-            RadialGradient(colors: [.clear, Cartoon.ink.opacity(0.3)], center: .center, startRadius: 280, endRadius: 600)
-        }
-        .clipped()
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
-    }
-}
-
-/// Big outlined lettering for a screen's name.
-struct CartoonTitle: View {
+/// Big lettering for a screen's name.
+struct RetroTitle: View {
     let text: String
-    var height: CGFloat = 72
-    @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
 
     var body: some View {
-        InkNumber(text: text, color: CartoonTheme(index: themeIndex).palette.number, outline: 7)
-            .frame(height: height)
-            .accessibilityElement()
-            .accessibilityLabel(text)
+        Text(text)
+            .font(Retro.display(34, relativeTo: .largeTitle))
+            .foregroundStyle(Retro.print)
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
             .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// A big number with a tilted sign under it.
-struct CartoonCount: View {
+/// A panel with a big number under its label.
+struct RetroCount: View {
     let text: String
+    var unit: String?
     let caption: String
     let label: String
-    @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
 
     var body: some View {
-        VStack(spacing: -6) {
-            InkNumber(text: text, color: CartoonTheme(index: themeIndex).palette.number)
-                .frame(height: 96)
-            Text(caption)
-                .font(Cartoon.display(19))
-                .kerning(0.8)
-                .foregroundStyle(Cartoon.ink)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 4)
-                .background {
-                    RoundedRectangle(cornerRadius: 6).fill(Cartoon.cream)
-                    RoundedRectangle(cornerRadius: 6).strokeBorder(Cartoon.ink, lineWidth: 3)
-                }
-                .rotationEffect(.degrees(-2))
+        VStack(alignment: .leading, spacing: 0) {
+            Text(caption).font(Retro.display(14, relativeTo: .subheadline))
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(text)
+                    .font(.custom("Futura-Medium", fixedSize: 64))
+                    .tracking(-1.5)
+                    .foregroundStyle(Retro.number)
+                    .contentTransition(.numericText())
+                if let unit { Text(unit).font(Retro.display(20)).foregroundStyle(Retro.dim) }
+            }
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .frame(height: 68)
+                .padding(.leading, -3)
         }
-        .frame(maxWidth: .infinity)
+        .animation(.snappy(duration: 0.25), value: text)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.top, 16)
+        .padding(.bottom, 10)
+        .retroCard()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
     }
 }
 
-extension CartoonCount {
+extension RetroCount {
     init(calories: Int, caption: String = "Calories") {
         self.init(text: calories.formatted(), caption: caption, label: "\(calories.formatted()) calories")
     }
 }
 
-struct DashedLine: View {
+struct RowDivider: View {
     var body: some View {
-        Path { path in
-            path.move(to: .zero)
-            path.addLine(to: CGPoint(x: 1000, y: 0))
-        }
-        .stroke(Cartoon.ink.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-        .frame(height: 1.5)
-        .clipped()
-        .accessibilityHidden(true)
+        Retro.soft.frame(height: 1).accessibilityHidden(true)
     }
 }
 
 /// Message shown when there's nothing to list.
-struct CartoonNotice: View {
+struct RetroNotice: View {
     let symbol: String
     let title: String
     let text: String
@@ -235,10 +203,10 @@ struct CartoonNotice: View {
     var body: some View {
         VStack(spacing: 8) {
             Image(systemName: symbol).font(.system(size: 30, weight: .bold)).accessibilityHidden(true)
-            Text(title).font(Cartoon.display(22, relativeTo: .title3)).kerning(0.4)
-            Text(text).font(Cartoon.finePrint).multilineTextAlignment(.center)
+            Text(title).font(Retro.display(20, relativeTo: .title3))
+            Text(text).font(Retro.finePrint).multilineTextAlignment(.center)
             if let actionTitle {
-                Button(actionTitle, action: action).buttonStyle(CartoonChipStyle()).padding(.top, 4)
+                Button(actionTitle, action: action).buttonStyle(RetroChipStyle()).padding(.top, 4)
             }
         }
         .frame(maxWidth: .infinity)
@@ -248,7 +216,7 @@ struct CartoonNotice: View {
 
 // MARK: - Controls
 
-struct CartoonActionButton: View {
+struct RetroActionButton: View {
     let title: String
     var symbol: String?
     var isBusy = false
@@ -257,10 +225,8 @@ struct CartoonActionButton: View {
     let action: () -> Void
 
     @Environment(\.isEnabled) private var isEnabled
-    @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
 
     var body: some View {
-        let palette = CartoonTheme(index: themeIndex).palette
         let isOn = isEnabled || isBusy
         Button {
             if !savesWork { Haptics.firm() }
@@ -268,32 +234,32 @@ struct CartoonActionButton: View {
         } label: {
             HStack(spacing: 8) {
                 if isBusy {
-                    ProgressView().tint(palette.buttonIcon)
+                    ProgressView().tint(Retro.white)
                 } else if let symbol {
-                    Image(systemName: symbol).font(.system(size: 17, weight: .black))
+                    Image(systemName: symbol).font(.system(size: 17, weight: .bold))
                 }
-                Text(title).font(Cartoon.display(21, relativeTo: .title3)).kerning(0.6)
+                Text(title).font(Retro.display(19, relativeTo: .title3))
             }
-            .foregroundStyle(isOn ? palette.buttonIcon : Cartoon.ink.opacity(0.55))
+            .foregroundStyle(isOn ? Retro.white : Retro.dim)
             .frame(maxWidth: .infinity, minHeight: 54)
-            .cartoonCard(fill: isOn ? palette.button : Color(hex: 0xD8C9A8), radius: 27)
-            .contentShape(.capsule)
+            .retroCard(fill: isOn ? Retro.red : Retro.soft, radius: 16)
+            .contentShape(.rect)
         }
-        .buttonStyle(.cartoonPress)
+        .buttonStyle(.retroPress)
     }
 }
 
 /// A form row that's a button. Fills the card's width, with a chevron when it leads somewhere.
-struct CartoonRowStyle: ButtonStyle {
+struct RetroRowStyle: ButtonStyle {
     var showsChevron = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 8) {
-            configuration.label.foregroundStyle(configuration.role == .destructive ? Cartoon.red : Cartoon.ink)
+            configuration.label.foregroundStyle(configuration.role == .destructive ? Retro.alert : Retro.ink)
             Spacer(minLength: 0)
             if showsChevron {
-                Image(systemName: "chevron.right").font(.system(size: 14, weight: .black)).accessibilityHidden(true)
+                Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold)).accessibilityHidden(true)
             }
         }
         .frame(minHeight: 32)
@@ -303,49 +269,41 @@ struct CartoonRowStyle: ButtonStyle {
     }
 }
 
-/// Small outlined pill, filled when it's the current choice.
-struct CartoonChipStyle: ButtonStyle {
+/// Small pill, red when it's the current choice.
+struct RetroChipStyle: ButtonStyle {
     var isSelected = false
-    @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
 
     func makeBody(configuration: Configuration) -> some View {
-        CartoonPressStyle().makeBody(configuration: configuration)
-            .font(Cartoon.display(17))
-            .foregroundStyle(Cartoon.ink)
+        RetroPressStyle().makeBody(configuration: configuration)
+            .font(Retro.display(16))
+            .foregroundStyle(isSelected ? Retro.white : Retro.ink)
             .padding(.horizontal, 14)
             .frame(minWidth: 48, minHeight: 36)
-            .background {
-                Capsule().fill(isSelected ? CartoonTheme(index: themeIndex).palette.tab : Cartoon.white)
-                Capsule().strokeBorder(Cartoon.ink, lineWidth: 2.5)
-            }
+            .background { Capsule().fill(isSelected ? Retro.red : Retro.soft) }
             .contentShape(.capsule)
     }
 }
 
-/// Round outlined icon used in lists and on steppers.
-struct CartoonBadge: View {
+/// Round icon used in lists and on steppers.
+struct RetroBadge: View {
     let symbol: String
-    var fill = Cartoon.white
-    var tint = Cartoon.ink
+    var fill = Retro.soft
+    var tint = Retro.ink
     var size: CGFloat = 40
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: size * 0.42, weight: .black))
+            .font(.system(size: size * 0.38, weight: .semibold))
             .foregroundStyle(tint)
             .frame(width: size, height: size)
-            .background {
-                Circle().fill(fill)
-                Circle().strokeBorder(Cartoon.ink, lineWidth: 2.5)
-            }
+            .background { Circle().fill(fill) }
             .contentShape(.circle)
     }
 }
 
-/// Outlined switch that fills with the day's color.
-struct CartoonToggleStyle: ToggleStyle {
+/// Flat switch that turns red.
+struct RetroToggleStyle: ToggleStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
 
     func makeBody(configuration: Configuration) -> some View {
         Button {
@@ -356,11 +314,10 @@ struct CartoonToggleStyle: ToggleStyle {
                 configuration.label
                 Spacer(minLength: 8)
                 Capsule()
-                    .fill(configuration.isOn ? CartoonTheme(index: themeIndex).palette.tab : Color(hex: 0xD8C9A8))
-                    .strokeBorder(Cartoon.ink, lineWidth: 2.5)
-                    .frame(width: 58, height: 34)
+                    .fill(configuration.isOn ? Retro.red : Retro.soft)
+                    .frame(width: 56, height: 32)
                     .overlay(alignment: configuration.isOn ? .trailing : .leading) {
-                        Circle().fill(Cartoon.white).strokeBorder(Cartoon.ink, lineWidth: 2.5).frame(width: 34, height: 34)
+                        Circle().fill(Retro.white).padding(4)
                     }
             }
             .contentShape(.rect)
@@ -370,7 +327,7 @@ struct CartoonToggleStyle: ToggleStyle {
     }
 }
 
-struct CartoonLabeledContentStyle: LabeledContentStyle {
+struct RetroLabeledContentStyle: LabeledContentStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 12) {
             configuration.label
@@ -380,14 +337,15 @@ struct CartoonLabeledContentStyle: LabeledContentStyle {
     }
 }
 
-/// Outlined segmented choice.
+/// Segmented choice, with a red key that slides to the current one.
 struct SegmentedPicker<Value: Hashable>: View {
     let title: String
     @Binding var selection: Value
     let options: [(value: Value, label: String)]
+    /// Set when it sits inside a panel, so its own background shows.
+    var onPanel = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
     @Namespace private var highlight
 
     var body: some View {
@@ -399,30 +357,26 @@ struct SegmentedPicker<Value: Hashable>: View {
                     withAnimation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.2)) { selection = option.value }
                 } label: {
                     Text(option.label)
-                        .font(Cartoon.display(17))
-                        .kerning(0.3)
+                        .font(Retro.display(16))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                        .foregroundStyle(Cartoon.ink)
+                        .foregroundStyle(isSelected ? Retro.white : Retro.ink)
                         .frame(maxWidth: .infinity, minHeight: 38)
                         .background {
                             if isSelected {
-                                Capsule()
-                                    .fill(CartoonTheme(index: themeIndex).palette.tab)
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .fill(Retro.red)
                                     .matchedGeometryEffect(id: "choice", in: highlight)
                             }
                         }
-                        .contentShape(.capsule)
+                        .contentShape(.rect)
                 }
-                .buttonStyle(.cartoonPress)
+                .buttonStyle(.retroPress)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
         .padding(4)
-        .background {
-            Capsule().fill(Cartoon.cream)
-            Capsule().strokeBorder(Cartoon.ink, lineWidth: 2.5)
-        }
+        .retroCard(fill: onPanel ? Retro.soft.opacity(0.55) : Retro.panel, radius: 14)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
     }
@@ -443,25 +397,25 @@ struct MenuPickerRow<Value: Hashable>: View {
                 }
             } label: {
                 HStack(spacing: 6) {
-                    Text(label(selection)).font(Cartoon.script(17)).multilineTextAlignment(.trailing)
-                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 12, weight: .black))
+                    Text(label(selection)).font(Retro.display(15)).multilineTextAlignment(.trailing)
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 12, weight: .bold))
                 }
                 .frame(minHeight: 32)
             }
             .menuStyle(.button)
-            .buttonStyle(.cartoonPress)
+            .buttonStyle(.retroPress)
         }
     }
 }
 
 /// Rounded search box.
-struct CartoonSearchField: View {
+struct RetroSearchField: View {
     let prompt: String
     @Binding var text: String
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .black)).accessibilityHidden(true)
+            Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .bold)).accessibilityHidden(true)
             TextField(prompt, text: $text)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
@@ -469,13 +423,13 @@ struct CartoonSearchField: View {
                 Button { text = "" } label: {
                     Image(systemName: "xmark.circle.fill").frame(width: 32, height: 44)
                 }
-                .buttonStyle(.cartoonPress)
+                .buttonStyle(.retroPress)
                 .accessibilityLabel("Clear")
             }
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 50)
-        .cartoonCard(fill: Cartoon.white, radius: 25)
+        .retroCard(radius: 16)
     }
 }
 
@@ -483,7 +437,6 @@ struct CartoonSearchField: View {
 
 /// The ways to add food, in a card that pops out of the + button. Tap anywhere else to close it.
 struct AddFoodMenu: View {
-    let palette: CartoonTheme.Palette
     let onPick: (AddAction) -> Void
     let onClose: () -> Void
 
@@ -500,31 +453,30 @@ struct AddFoodMenu: View {
     var body: some View {
         VStack(spacing: 0) {
             ForEach(Array(Self.items.enumerated()), id: \.offset) { index, item in
-                if index > 0 { DashedLine() }
+                if index > 0 { RowDivider() }
                 Button {
                     Haptics.light()
                     onPick(item.action)
                 } label: {
                     HStack(spacing: 11) {
-                        CartoonBadge(symbol: item.symbol, fill: [palette.tab, palette.ground, palette.rays][index % 3], size: 34)
+                        RetroBadge(symbol: item.symbol, size: 34)
                             .accessibilityHidden(true)
                         Text(item.title)
-                            .font(Cartoon.display(18))
-                            .kerning(0.3)
+                            .font(Retro.display(17))
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }
                     .padding(.vertical, 6)
                 }
-                .buttonStyle(CartoonRowStyle())
+                .buttonStyle(RetroRowStyle())
                 .disabled(item.action == .camera && !CameraPicker.isAvailable)
             }
         }
         .padding(.horizontal, 13)
         .padding(.vertical, 4)
         .frame(width: 258)
-        .cartoonCard(radius: 20)
-        .foregroundStyle(Cartoon.ink)
+        .retroCard()
+        .foregroundStyle(Retro.ink)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .contain)
         .accessibilityAction(.escape, onClose)

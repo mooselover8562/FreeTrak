@@ -6,7 +6,7 @@
 import SwiftUI
 import SwiftData
 
-/// Ring up a calorie number on a cash register, hit Add.
+/// Type a calorie number, hit Add.
 struct QuickLogView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.logDay) private var logDay
@@ -24,80 +24,37 @@ struct QuickLogView: View {
 
     var body: some View {
         NavigationStack {
-            CartoonForm(subtitle: "Quick add", onClose: { dismiss() }) {
-                VStack(spacing: 0) {
-                    digits
-                    register
-                }
-                .padding(.horizontal, 12)
-                .containerValue(\.isBareRow, true)
+            RetroForm(subtitle: "Quick add", onClose: { dismiss() }) {
+                RetroCount(calories: kcal ?? 0)
+                    .containerValue(\.isBareRow, true)
+                Section { TextField("Label (optional)", text: $name).submitLabel(.done) }
+                keypad
+                    .containerValue(\.isBareRow, true)
             }
-            .cartoonAction(kcal.map { "Add \($0.formatted()) calories" } ?? "Add calories", isDisabled: kcal == nil, savesWork: true, action: add)
+            .retroAction(kcal.map { "Add \($0.formatted()) calories" } ?? "Add calories", isDisabled: kcal == nil, savesWork: true, action: add)
             .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.55), trigger: keyTaps)
         }
     }
 
-    /// Flags that pop up out of the register, one for each digit.
-    private var digits: some View {
-        HStack(spacing: 6) {
-            ForEach(Array((calories.isEmpty ? "0" : calories).enumerated()), id: \.offset) { _, digit in
-                VStack(spacing: 0) {
-                    Text(String(digit))
-                        .font(.custom("Ranchers-Regular", fixedSize: 58))
-                        .foregroundStyle(calories.isEmpty ? Cartoon.ink.opacity(0.3) : Cartoon.red)
-                        .frame(width: 56, height: 74)
-                        .background {
-                            RoundedRectangle(cornerRadius: 6).fill(Cartoon.white)
-                            RoundedRectangle(cornerRadius: 6).strokeBorder(Cartoon.ink, lineWidth: 3)
+    private var keypad: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Retro.gap), count: 3), spacing: Retro.gap) {
+            ForEach(Self.keys, id: \.self) { key in
+                Button { press(key) } label: {
+                    Group {
+                        if key == "⌫" {
+                            Image(systemName: "delete.left").font(.system(size: 20, weight: .semibold))
+                        } else {
+                            Text(key).font(.custom("Futura-Medium", fixedSize: 25))
                         }
-                    Cartoon.ink.frame(width: 5, height: 16)
-                }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(kcal ?? 0) calories")
-    }
-
-    private var register: some View {
-        VStack(spacing: 0) {
-            RegisterTop()
-                .fill(Cartoon.mustard)
-                .stroke(Cartoon.ink, style: StrokeStyle(lineWidth: 3, lineJoin: .round))
-                .frame(height: 26)
-                .padding(.horizontal, 2)
-            VStack(spacing: 14) {
-                TextField("Label (optional)", text: $name)
-                    .submitLabel(.done)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 44)
-                    .background {
-                        RoundedRectangle(cornerRadius: 8).fill(Cartoon.cream)
-                        RoundedRectangle(cornerRadius: 8).strokeBorder(Cartoon.ink, lineWidth: 3)
                     }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 12) {
-                    ForEach(Self.keys, id: \.self) { key in
-                        Button { press(key) } label: {
-                            Group {
-                                if key == "⌫" {
-                                    Image(systemName: "delete.left.fill").font(.system(size: 21, weight: .bold))
-                                } else {
-                                    Text(key).font(.custom("Ranchers-Regular", fixedSize: 28))
-                                }
-                            }
-                            .foregroundStyle(Cartoon.ink)
-                            .frame(width: 60, height: 56)
-                            .cartoonCard(fill: key == "⌫" || key == "C" ? Cartoon.mustard : Cartoon.white, radius: 28)
-                            .contentShape(.capsule)
-                        }
-                        .buttonStyle(.cartoonPress)
-                        .accessibilityLabel(key == "⌫" ? "Delete" : key == "C" ? "Clear" : key)
-                    }
+                    .foregroundStyle(Retro.ink)
+                    .frame(maxWidth: .infinity, minHeight: 58)
+                    .retroCard(fill: key == "⌫" || key == "C" ? Retro.soft : Retro.panel, radius: 16)
+                    .contentShape(.rect)
                 }
+                .buttonStyle(.retroPress)
+                .accessibilityLabel(key == "⌫" ? "Delete" : key == "C" ? "Clear" : key)
             }
-            .padding(18)
-            .cartoonCard(fill: Cartoon.red, radius: 14)
         }
     }
 
@@ -120,17 +77,5 @@ struct QuickLogView: View {
                                  timestamp: .logTimestamp(for: logDay)))
         Haptics.saved()
         dismiss()
-    }
-}
-
-private struct RegisterTop: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX + 18, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX - 18, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY + 4))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY + 4))
-        path.closeSubpath()
-        return path
     }
 }

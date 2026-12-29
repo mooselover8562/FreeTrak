@@ -36,11 +36,11 @@ struct TextLogView: View {
     }
 
     private var describeForm: some View {
-        CartoonForm(subtitle: "Add food", title: "Describe meal", onClose: { dismiss() }) {
+        RetroForm(subtitle: "Add food", title: "Describe meal", onClose: { dismiss() }) {
             Section {
                 TextField("e.g. 2 scrambled eggs, a slice of sourdough with butter, and an oat milk latte",
                           text: $description, axis: .vertical)
-                    .font(Cartoon.script(21))
+                    .font(Retro.display(18))
                     .lineSpacing(5)
                     .lineLimit(4...10)
                     .padding(.vertical, 6)
@@ -53,7 +53,7 @@ struct TextLogView: View {
                 AIErrorSection(error: failure) { showSettings = true }
             }
         }
-        .cartoonAction(isAnalyzing ? "Estimating…" : "Estimate calories", isBusy: isAnalyzing, isDisabled: !canAnalyze,
+        .retroAction(isAnalyzing ? "Estimating…" : "Estimate calories", isBusy: isAnalyzing, isDisabled: !canAnalyze,
                        action: analyze)
         .onAppear { focused = true }
     }

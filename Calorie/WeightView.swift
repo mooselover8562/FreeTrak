@@ -30,7 +30,6 @@ struct WeightView: View {
     @State private var range: ChartRange = .month
     @State private var logDate: LogDate?
     @State private var showsAllHistory = false
-    @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
 
     private struct LogDate: Identifiable {
         let id: Date
@@ -39,7 +38,6 @@ struct WeightView: View {
     /// Rows shown before "Show all".
     private static let historyPreview = 14
 
-    private var palette: CartoonTheme.Palette { CartoonTheme(index: themeIndex).palette }
     @State private var selectedDate: Date?
 
     /// Oldest first, limited to the selected range.
@@ -59,11 +57,11 @@ struct WeightView: View {
 
     var body: some View {
         NavigationStack {
-            CartoonForm(subtitle: "Weight") {
+            RetroForm(subtitle: "Weight") {
                 if let latest = entries.first {
                     let value = WeightFormat.value(latest.kilograms, metric: usesMetric)
                         .formatted(.number.precision(.fractionLength(1)))
-                    CartoonCount(text: value, caption: caption,
+                    RetroCount(text: value, unit: WeightFormat.unit(metric: usesMetric), caption: caption,
                                  label: "\(value) \(WeightFormat.unit(metric: usesMetric)). \(caption)")
                         .containerValue(\.isBareRow, true)
                     Section { logButton }
@@ -74,7 +72,7 @@ struct WeightView: View {
                     }
                 } else {
                     Section {
-                        CartoonNotice(symbol: "scalemass.fill", title: "No weigh-ins yet",
+                        RetroNotice(symbol: "scalemass.fill", title: "No weigh-ins yet",
                                       text: "Log your weight each night to see your trend.")
                     }
                     Section { logButton }
@@ -94,14 +92,14 @@ struct WeightView: View {
                     }
                 }
             }
-            .sheet(item: $logDate) { LogWeightView(date: $0.id).preferredColorScheme(.light) }
+            .sheet(item: $logDate) { LogWeightView(date: $0.id) }
         }
     }
 
     // MARK: - Summary
 
     private var logButton: some View {
-        CartoonActionButton(title: hasLoggedToday ? "Update today's weight" : "Log today's weight",
+        RetroActionButton(title: hasLoggedToday ? "Update today's weight" : "Log today's weight",
                             symbol: hasLoggedToday ? "pencil" : "plus") { logDate = LogDate(id: .now) }
             .containerValue(\.isBareRow, true)
     }
@@ -139,7 +137,7 @@ struct WeightView: View {
         return Group {
             if points.isEmpty {
                 Text("No weigh-ins in this range.")
-                    .font(Cartoon.script(18))
+                    .font(Retro.display(16))
                     .frame(maxWidth: .infinity, minHeight: 200)
             } else {
                 Chart {
@@ -148,57 +146,51 @@ struct WeightView: View {
                         AreaMark(x: .value("Date", entry.date, unit: .day),
                                  yStart: .value("Base", low),
                                  yEnd: .value("Weight", value))
-                            .foregroundStyle(palette.ground.opacity(0.65))
+                            .foregroundStyle(Retro.soft.opacity(0.5))
                     }
-                    // Ink first, then the color on top, for an outlined line.
-                    ForEach([true, false], id: \.self) { isOutline in
-                        ForEach(points, id: \.persistentModelID) { entry in
-                            LineMark(x: .value("Date", entry.date, unit: .day),
-                                     y: .value("Weight", WeightFormat.value(entry.kilograms, metric: usesMetric)),
-                                     series: .value("Layer", isOutline ? "outline" : "line"))
-                                .foregroundStyle(isOutline ? Cartoon.ink : palette.accent)
-                                .lineStyle(StrokeStyle(lineWidth: isOutline ? 8 : 3.5, lineCap: .round, lineJoin: .round))
-                        }
+                    ForEach(points, id: \.persistentModelID) { entry in
+                        LineMark(x: .value("Date", entry.date, unit: .day),
+                                 y: .value("Weight", WeightFormat.value(entry.kilograms, metric: usesMetric)))
+                            .foregroundStyle(Retro.ink)
+                            .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
                     }
                     if let last = selected ?? points.last {
                         PointMark(x: .value("Date", last.date, unit: .day),
                                   y: .value("Weight", WeightFormat.value(last.kilograms, metric: usesMetric)))
                             .symbol {
-                                Circle().fill(palette.tab).strokeBorder(Cartoon.ink, lineWidth: 3).frame(width: 18, height: 18)
+                                Circle().fill(Retro.red).frame(width: 13, height: 13)
                             }
                     }
 
                     if let selected {
                         RuleMark(x: .value("Date", selected.date, unit: .day))
-                            .foregroundStyle(Cartoon.ink.opacity(0.5))
+                            .foregroundStyle(Retro.ink.opacity(0.5))
                             .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                                 VStack(spacing: 2) {
                                     Text(WeightFormat.string(selected.kilograms, metric: usesMetric))
-                                        .font(Cartoon.display(18))
+                                        .font(Retro.display(17))
                                     Text(selected.date, format: .dateTime.month().day())
-                                        .font(Cartoon.script(14, relativeTo: .caption))
+                                        .font(Retro.display(12, relativeTo: .caption))
                                 }
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 6)
-                                .foregroundStyle(Cartoon.ink)
-                                .background {
-                                    RoundedRectangle(cornerRadius: 8).fill(Cartoon.white)
-                                    RoundedRectangle(cornerRadius: 8).strokeBorder(Cartoon.ink, lineWidth: 2.5)
-                                }
+                                .foregroundStyle(Retro.ink)
+                                .retroCard(fill: Retro.field, radius: 8)
                             }
                     }
                 }
                 .chartYScale(domain: low...high)
                 .chartXAxis {
-                    AxisMarks { _ in
-                        AxisGridLine(stroke: StrokeStyle(lineWidth: 1, dash: [4, 4])).foregroundStyle(Cartoon.ink.opacity(0.3))
-                        AxisValueLabel().font(Cartoon.finePrint).foregroundStyle(Cartoon.ink)
+                    // Aligned, so the last date isn't cut off at the edge.
+                    AxisMarks(preset: .aligned) { _ in
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 1)).foregroundStyle(Retro.soft)
+                        AxisValueLabel().font(Retro.finePrint).foregroundStyle(Retro.dim)
                     }
                 }
                 .chartYAxis {
                     AxisMarks(position: .trailing) { _ in
-                        AxisGridLine(stroke: StrokeStyle(lineWidth: 1, dash: [4, 4])).foregroundStyle(Cartoon.ink.opacity(0.3))
-                        AxisValueLabel().font(Cartoon.finePrint).foregroundStyle(Cartoon.ink)
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 1)).foregroundStyle(Retro.soft)
+                        AxisValueLabel().font(Retro.finePrint).foregroundStyle(Retro.dim)
                     }
                 }
                 .chartXSelection(value: $selectedDate)
@@ -222,13 +214,13 @@ struct WeightView: View {
                     let delta = WeightFormat.value(entry.kilograms - previous.kilograms, metric: usesMetric)
                     if abs(delta) >= 0.05 {
                         Text((delta > 0 ? "+" : "−") + abs(delta).formatted(.number.precision(.fractionLength(1))))
-                            .font(Cartoon.finePrint)
+                            .font(Retro.finePrint)
                     }
                 }
                 Text(WeightFormat.string(entry.kilograms, metric: usesMetric))
             }
         }
-        .buttonStyle(CartoonRowStyle(showsChevron: true))
+        .buttonStyle(RetroRowStyle(showsChevron: true))
         .contextMenu {
             Button("Delete", systemImage: "trash", role: .destructive) {
                 context.delete(entry)

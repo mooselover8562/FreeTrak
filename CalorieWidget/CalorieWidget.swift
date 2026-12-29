@@ -47,10 +47,6 @@ struct TodaySnapshot: Codable {
 struct CalorieEntry: TimelineEntry {
     let date: Date
     let snapshot: TodaySnapshot
-    /// Changes every hour.
-    var theme: CartoonTheme { .forHour(of: date) }
-    /// Share of the day's calories still to eat.
-    var left: Double { snapshot.goal > 0 ? Double(remaining) / Double(snapshot.goal) : 0 }
     var remaining: Int { snapshot.goal - snapshot.calories }
     var isOver: Bool { remaining < 0 }
 
@@ -84,12 +80,10 @@ struct Provider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<CalorieEntry>) -> Void) {
-        // One entry an hour, each with the next picture. Hours after midnight start from zero,
-        // even if the app isn't opened.
-        let calendar = Calendar.current
+        // The second entry starts the new day from zero, even if the app isn't opened.
         let now = Date.now
-        let hour = calendar.dateInterval(of: .hour, for: now)?.start ?? now
-        let dates = [now] + (1...12).compactMap { calendar.date(byAdding: .hour, value: $0, to: hour) }
+        let midnight = Calendar.current.dateInterval(of: .day, for: now)?.end ?? now + 86_400
+        let dates = [now, midnight]
         completion(Timeline(entries: dates.map(currentEntry), policy: .atEnd))
     }
 
@@ -152,11 +146,10 @@ struct CalorieWidget: Widget {
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: Provider()) { entry in
-            CartoonWidgetView(entry: entry)
-                .widgetURL(entry.theme.url)
+            RetroWidgetView(entry: entry)
         }
         .configurationDisplayName("Daily Calories")
-        .description("Calories left today, with a new picture every hour.")
+        .description("Calories left today, with your macros in the larger sizes.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
         .contentMarginsDisabled()
     }
@@ -165,17 +158,17 @@ struct CalorieWidget: Widget {
 #Preview(as: .systemSmall) {
     CalorieWidget()
 } timeline: {
-    for hour in 0..<5 { CalorieEntry(date: .now + Double(hour) * 3600, snapshot: .sample) }
+    CalorieEntry(date: .now, snapshot: .sample)
 }
 
 #Preview(as: .systemMedium) {
     CalorieWidget()
 } timeline: {
-    for hour in 0..<5 { CalorieEntry(date: .now + Double(hour) * 3600, snapshot: .sample) }
+    CalorieEntry(date: .now, snapshot: .sample)
 }
 
 #Preview(as: .systemLarge) {
     CalorieWidget()
 } timeline: {
-    for hour in 0..<5 { CalorieEntry(date: .now + Double(hour) * 3600, snapshot: .sample) }
+    CalorieEntry(date: .now, snapshot: .sample)
 }

@@ -30,7 +30,6 @@ struct RecentFoodsView: View {
     @Query(sort: \SavedFood.name) private var favorites: [SavedFood]
     @Query private var history: [FoodEntry]
 
-    @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
     @State private var search = ""
     @State private var addedCounts: [String: Int] = [:]
     @State private var addTrigger = 0
@@ -64,12 +63,12 @@ struct RecentFoodsView: View {
 
     var body: some View {
         NavigationStack {
-            CartoonForm(subtitle: "Add food", title: "Recents", onClose: { dismiss() }) {
-                CartoonSearchField(prompt: "Search", text: $search)
+            RetroForm(subtitle: "Add food", title: "Recents", onClose: { dismiss() }) {
+                RetroSearchField(prompt: "Search", text: $search)
                     .containerValue(\.isBareRow, true)
 
                 if favoriteTemplates.isEmpty && recentTemplates.isEmpty {
-                    CartoonNotice(symbol: search.isEmpty ? "clock.fill" : "magnifyingglass",
+                    RetroNotice(symbol: search.isEmpty ? "clock.fill" : "magnifyingglass",
                                   title: search.isEmpty ? "Nothing here yet" : "No matches",
                                   text: search.isEmpty
                                       ? "Foods you log show up here so you can add them again with one tap."
@@ -95,11 +94,11 @@ struct RecentFoodsView: View {
             .safeAreaInset(edge: .bottom) {
                 if !Calendar.current.isDateInToday(logDay) {
                     Text("Adding to \(logDay.dayTitle)")
-                        .font(Cartoon.display(16))
-                        .foregroundStyle(Cartoon.ink)
+                        .font(Retro.display(15))
+                        .foregroundStyle(Retro.ink)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
-                        .cartoonCard(radius: 18)
+                        .retroCard(radius: 18)
                         .padding(.bottom, 8)
                 }
             }
@@ -108,32 +107,31 @@ struct RecentFoodsView: View {
     }
 
     private func row(_ template: FoodTemplate, isFavorite: Bool) -> some View {
-        let palette = CartoonTheme(index: themeIndex).palette
         let count = addedCounts[template.key] ?? 0
         return HStack(spacing: 4) {
             Button { Favorites.toggle(template, in: favorites, context: context) } label: {
                 Image(systemName: isFavorite ? "star.fill" : "star")
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.system(size: 18, weight: .semibold))
                     .frame(width: 36, height: 44)
                     .contentShape(.rect)
             }
-            .buttonStyle(.cartoonPress)
+            .buttonStyle(.retroPress)
             .accessibilityLabel(isFavorite ? "Remove \(template.name) from favorites" : "Add \(template.name) to favorites")
 
             Button { add(template) } label: {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(template.name).kerning(0.3).lineLimit(2).multilineTextAlignment(.leading)
-                        Text(template.detail).font(Cartoon.finePrint).foregroundStyle(.secondary)
+                        Text(template.name).lineLimit(2).multilineTextAlignment(.leading)
+                        Text(template.detail).font(Retro.finePrint).foregroundStyle(Retro.dim)
                     }
                     Spacer(minLength: 4)
-                    if count > 1 { Text("×\(count)").font(Cartoon.display(17)) }
-                    CartoonBadge(symbol: count > 0 ? "checkmark" : "plus", fill: count > 0 ? palette.tab : palette.button,
-                                 tint: count > 0 ? Cartoon.ink : palette.buttonIcon)
+                    if count > 1 { Text("×\(count)").font(Retro.display(16)) }
+                    RetroBadge(symbol: count > 0 ? "checkmark" : "plus", fill: count > 0 ? Retro.soft : Retro.red,
+                                 tint: count > 0 ? Retro.ink : Retro.white)
                 }
                 .contentShape(.rect)
             }
-            .buttonStyle(.cartoonPress)
+            .buttonStyle(.retroPress)
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel("Add \(template.name), \(template.detail)")

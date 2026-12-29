@@ -34,9 +34,9 @@ struct PhotoLoggingSetup: View {
                             Text("Open Google AI Studio and sign in with your Google account.")
                             Link(destination: provider.keyURL) {
                                 Label("Open Google AI Studio", systemImage: "arrow.up.right.square")
-                                    .font(Cartoon.display(18))
+                                    .font(Retro.display(17))
                             }
-                            .buttonStyle(CartoonChipStyle())
+                            .buttonStyle(RetroChipStyle())
                         }
                     }
                     StepRow(number: 2) {
@@ -57,9 +57,9 @@ struct PhotoLoggingSetup: View {
                             Text("Create a key in your \(provider.displayName) account.")
                             Link(destination: provider.keyURL) {
                                 Label("Open \(provider.displayName)", systemImage: "arrow.up.right.square")
-                                    .font(Cartoon.display(18))
+                                    .font(Retro.display(17))
                             }
-                            .buttonStyle(CartoonChipStyle())
+                            .buttonStyle(RetroChipStyle())
                         }
                     }
                     StepRow(number: 2) {
@@ -78,7 +78,7 @@ struct PhotoLoggingSetup: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .textContentType(.password)
-                        .font(Cartoon.code)
+                        .font(Retro.code)
                         .onSubmit(check)
                         .onAppear(perform: load)
                         .onChange(of: providerRaw) {
@@ -98,7 +98,7 @@ struct PhotoLoggingSetup: View {
                             check()
                         }
                     Button("Paste", action: paste)
-                        .buttonStyle(CartoonChipStyle())
+                        .buttonStyle(RetroChipStyle())
                 }
                 statusRow
             }
@@ -116,9 +116,9 @@ struct PhotoLoggingSetup: View {
                     }
                     if showOtherKeys {
                         Button("Use my OpenAI key") { providerRaw = AIProvider.openai.rawValue }
-                            .buttonStyle(CartoonRowStyle(showsChevron: true))
+                            .buttonStyle(RetroRowStyle(showsChevron: true))
                         Button("Use my Claude key") { providerRaw = AIProvider.claude.rawValue }
-                            .buttonStyle(CartoonRowStyle(showsChevron: true))
+                            .buttonStyle(RetroRowStyle(showsChevron: true))
                     }
                 } else {
                     Button("Use a free Google key instead") { providerRaw = AIProvider.gemini.rawValue }
@@ -135,15 +135,15 @@ struct PhotoLoggingSetup: View {
         case .checking:
             HStack(spacing: 10) {
                 ProgressView()
-                Text("Checking your key…").foregroundStyle(.secondary)
+                Text("Checking your key…").foregroundStyle(Retro.dim)
             }
         case .ready:
             Label("You're all set", systemImage: "checkmark.circle.fill")
-                .foregroundStyle(Cartoon.green)
+                .foregroundStyle(Retro.green)
         case .failed(let message):
             Label(message, systemImage: "exclamationmark.triangle.fill")
-                .font(Cartoon.finePrint)
-                .foregroundStyle(Cartoon.red)
+                .font(Retro.finePrint)
+                .foregroundStyle(Retro.alert)
         }
     }
 
@@ -199,11 +199,11 @@ private struct StepRow<Content: View>: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text("\(number)")
-                .font(Cartoon.display(17))
+                .font(Retro.display(16))
                 .frame(width: 30, height: 30)
-                .background { Circle().fill(Cartoon.white).strokeBorder(Cartoon.ink, lineWidth: 2.5) }
+                .background { Circle().fill(Retro.soft) }
                 .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 6 }
-            content.font(Cartoon.finePrint)
+            content.font(Retro.finePrint)
         }
         .padding(.vertical, 2)
     }

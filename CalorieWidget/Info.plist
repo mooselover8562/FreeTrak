@@ -7,11 +7,5 @@
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.widgetkit-extension</string>
 	</dict>
-	<key>UIAppFonts</key>
-	<array>
-		<string>Ranchers-Regular.ttf</string>
-		<string>OleoScript-Regular.ttf</string>
-		<string>OleoScript-Bold.ttf</string>
-	</array>
 </dict>
 </plist>

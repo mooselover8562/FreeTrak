@@ -18,10 +18,7 @@ struct OnboardingView: View {
     @State private var step: Step = .welcome
     @State private var customGoal = 2000
     @State private var photoReady = false
-    @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private var theme: CartoonTheme { CartoonTheme(index: themeIndex) }
 
     var body: some View {
         NavigationStack {
@@ -45,11 +42,11 @@ struct OnboardingView: View {
 
     /// One step: back button, step count, progress and a title over its fields.
     private func page(_ title: String, @ViewBuilder content: () -> some View) -> some View {
-        CartoonForm(subtitle: "Step \(step.rawValue) of \(Step.allCases.count - 1)",
+        RetroForm(subtitle: "Step \(step.rawValue) of \(Step.allCases.count - 1)",
                     onClose: { go(to: Step(rawValue: step.rawValue - 1) ?? .welcome) }, closeIsBack: true) {
             VStack(spacing: 12) {
                 progress
-                CartoonTitle(text: title)
+                RetroTitle(text: title)
             }
             .containerValue(\.isBareRow, true)
             content()
@@ -60,9 +57,8 @@ struct OnboardingView: View {
         HStack(spacing: 6) {
             ForEach(Step.allCases.dropFirst(), id: \.self) { item in
                 Capsule()
-                    .fill(item.rawValue <= step.rawValue ? theme.palette.button : Cartoon.cream)
-                    .strokeBorder(Cartoon.ink, lineWidth: 2.5)
-                    .frame(height: 14)
+                    .fill(item.rawValue <= step.rawValue ? Retro.red : Retro.panel)
+                    .frame(height: 8)
             }
         }
         .accessibilityHidden(true)
@@ -70,17 +66,17 @@ struct OnboardingView: View {
 
     private var footer: some View {
         VStack(spacing: 10) {
-            CartoonActionButton(title: primaryTitle, action: primaryAction)
+            RetroActionButton(title: primaryTitle, action: primaryAction)
                 .disabled(!canContinue)
             if step == .photo && !photoReady {
                 Button("Skip for now") {
                     Haptics.light()
                     finish()
                 }
-                    .buttonStyle(CartoonChipStyle())
+                    .buttonStyle(RetroChipStyle())
             }
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, Retro.margin)
         .padding(.vertical, 10)
     }
 
@@ -127,9 +123,8 @@ struct OnboardingView: View {
     // MARK: - Steps
 
     private var welcome: some View {
-        CartoonForm(subtitle: "Welcome to", title: "FreeTrak") {
-            CartoonArt(theme: theme, left: 0.75)
-                .frame(height: 190)
+        RetroForm(subtitle: "Welcome to", title: "FreeTrak") {
+            CaloriesCard(eaten: 500, goal: 2000)
                 .accessibilityHidden(true)
                 .containerValue(\.isBareRow, true)
             Section {
@@ -150,7 +145,7 @@ struct OnboardingView: View {
     private var targetStep: some View {
         let plan = profile.plan
         return page("Your calories") {
-            CartoonCount(calories: customGoal, caption: "Calories a day")
+            RetroCount(calories: customGoal, caption: "Calories a day")
                 .containerValue(\.isBareRow, true)
             Section {
                 GoalStepper(goal: $customGoal, label: "Adjust")
@@ -169,7 +164,7 @@ struct OnboardingView: View {
         page("Photo logging") {
             Section {
                 Text("Snap a photo or describe a meal to log it. To keep FreeTrak free, this uses your own free Google key.")
-                    .font(Cartoon.finePrint)
+                    .font(Retro.finePrint)
             } footer: {
                 Text("Optional. You can set it up later in Settings.")
             }
@@ -182,14 +177,13 @@ private struct FeatureRow: View {
     let symbol: String
     let title: String
     let detail: String
-    @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
 
     var body: some View {
         HStack(spacing: 14) {
-            CartoonBadge(symbol: symbol, fill: CartoonTheme(index: themeIndex).palette.tab).accessibilityHidden(true)
+            RetroBadge(symbol: symbol).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(Cartoon.display(19)).kerning(0.3)
-                Text(detail).font(Cartoon.finePrint).foregroundStyle(.secondary)
+                Text(title).font(Retro.display(17))
+                Text(detail).font(Retro.finePrint).foregroundStyle(Retro.dim)
             }
         }
         .accessibilityElement(children: .combine)

@@ -34,7 +34,6 @@ enum ActiveSheet: Identifiable {
 /// The food log for any day: calories left, macros, entries, and the ways to add food.
 struct ContentView: View {
     @Binding var addRequest: AddAction?
-    let theme: CartoonTheme
     @Environment(\.scenePhase) private var scenePhase
     @State private var today = Calendar.current.startOfDay(for: .now)
     @State private var day = Calendar.current.startOfDay(for: .now)
@@ -50,7 +49,7 @@ struct ContentView: View {
     }
 
     var body: some View {
-        CartoonDayLog(day: day, today: today, theme: theme, activeSheet: $activeSheet) { day = today }
+        RetroDayLog(day: day, today: today, activeSheet: $activeSheet) { day = today }
         .background { TodayWidgetSync(today: today).id(today) }
         .sheet(item: $activeSheet) { sheet in
             Group {
@@ -67,7 +66,6 @@ struct ContentView: View {
                 }
             }
             .environment(\.logDay, day)
-            .preferredColorScheme(.light)
         }
         .fullScreenCover(isPresented: $showCamera, onDismiss: {
             if let image = capturedImage {
@@ -124,7 +122,6 @@ struct ContentView: View {
 /// Round + button beside the tab bar. Opens the ways to add food, and turns into an X while they show.
 struct AddFoodButton: View {
     @Binding var isOpen: Bool
-    let palette: CartoonTheme.Palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -133,14 +130,14 @@ struct AddFoodButton: View {
             withAnimation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.3)) { isOpen.toggle() }
         } label: {
             Image(systemName: "plus")
-                .font(.system(size: 27, weight: .black))
-                .foregroundStyle(palette.buttonIcon)
+                .font(.system(size: 23, weight: .semibold))
+                .foregroundStyle(Retro.white)
                 .rotationEffect(.degrees(isOpen ? 45 : 0))
-                .frame(width: 60, height: 60)
-                .cartoonCard(fill: palette.button, radius: 30)
+                .frame(width: 58, height: 58)
+                .retroCard(fill: Retro.red, radius: 29)
                 .contentShape(.circle)
         }
-        .buttonStyle(.cartoonPress)
+        .buttonStyle(.retroPress)
         .accessibilityLabel(isOpen ? "Close Menu" : "Add Food")
     }
 }
@@ -175,6 +172,6 @@ private struct TodayWidgetSync: View {
 }
 
 #Preview {
-    ContentView(addRequest: .constant(nil), theme: .pie)
+    ContentView(addRequest: .constant(nil))
         .modelContainer(for: [FoodEntry.self, SavedFood.self], inMemory: true)
 }

@@ -32,29 +32,28 @@ struct BarcodeFlowView: View {
         if case .found(let product) = phase {
             productForm(product)
         } else {
-            CartoonForm(subtitle: "Add food", title: "Scan barcode", onClose: { dismiss() }) {
+            RetroForm(subtitle: "Add food", title: "Scan barcode", onClose: { dismiss() }) {
                 switch phase {
                 case .scanning where BarcodeScanner.isAvailable:
                     BarcodeScanner { code in lookup(code) }
                         .frame(height: 380)
-                        .clipShape(.rect(cornerRadius: 20))
-                        .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(Cartoon.ink, lineWidth: 4) }
+                        .clipShape(.rect(cornerRadius: Retro.radius))
                         .containerValue(\.isBareRow, true)
                     Text("Hold the barcode inside the frame. It scans by itself.")
-                        .font(Cartoon.script(18))
+                        .font(Retro.display(16))
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                 case .scanning, .found:
-                    CartoonNotice(symbol: "barcode.viewfinder", title: "Scanner unavailable",
+                    RetroNotice(symbol: "barcode.viewfinder", title: "Scanner unavailable",
                                   text: "Barcode scanning needs a real iPhone with camera access enabled in Settings.")
                 case .loading:
                     ProgressView("Looking up product…").frame(maxWidth: .infinity).padding(.vertical, 20)
                 case .notFound(let code):
-                    CartoonNotice(symbol: "questionmark.circle.fill", title: "Product not found",
+                    RetroNotice(symbol: "questionmark.circle.fill", title: "Product not found",
                                   text: "No nutrition data for \(code). Try a photo of the nutrition label, or use Quick add.",
                                   actionTitle: "Scan again") { phase = .scanning }
                 case .failed(let message):
-                    CartoonNotice(symbol: "wifi.exclamationmark", title: "Lookup failed", text: message,
+                    RetroNotice(symbol: "wifi.exclamationmark", title: "Lookup failed", text: message,
                                   actionTitle: "Scan again") { phase = .scanning }
                 }
             }
@@ -63,12 +62,12 @@ struct BarcodeFlowView: View {
 
     private func productForm(_ product: ScannedProduct) -> some View {
         let draft = product.draft(grams: grams)
-        return CartoonForm(subtitle: "Scan a barcode", onClose: { dismiss() }) {
-            CartoonCount(calories: draft.calories)
+        return RetroForm(subtitle: "Scan a barcode", onClose: { dismiss() }) {
+            RetroCount(calories: draft.calories)
                 .containerValue(\.isBareRow, true)
 
             Section {
-                Text(product.name).font(Cartoon.display(21)).kerning(0.4)
+                Text(product.name).font(Retro.display(19))
                 if let serving = product.servingSizeText {
                     LabeledContent("Serving size", value: serving)
                 }
@@ -78,7 +77,7 @@ struct BarcodeFlowView: View {
                 LabeledContent("Grams") {
                     TextField("Grams", value: $grams, format: .number)
                         .keyboardType(.decimalPad)
-                        .font(Cartoon.display(24))
+                        .font(Retro.display(22))
                 }
                 if let serving = product.servingGrams {
                     HStack {
@@ -88,7 +87,7 @@ struct BarcodeFlowView: View {
                             }
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
-                            .buttonStyle(CartoonChipStyle(isSelected: grams == serving * count))
+                            .buttonStyle(RetroChipStyle(isSelected: grams == serving * count))
                             .frame(maxWidth: .infinity)
                         }
                     }
@@ -101,7 +100,7 @@ struct BarcodeFlowView: View {
                 LabeledContent("Fat", value: draft.fat.formatted(.number.precision(.fractionLength(0))) + " g")
             }
         }
-        .cartoonAction("Add \(draft.calories.formatted()) calories", isDisabled: grams <= 0, savesWork: true) {
+        .retroAction("Add \(draft.calories.formatted()) calories", isDisabled: grams <= 0, savesWork: true) {
             context.insert(FoodEntry(product.draft(grams: grams), timestamp: .logTimestamp(for: logDay)))
             Haptics.saved()
             dismiss()

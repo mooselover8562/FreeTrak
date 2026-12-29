@@ -11,20 +11,20 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            CartoonForm(subtitle: "FreeTrak", title: "Settings", onClose: { dismiss() }) {
+            RetroForm(subtitle: "FreeTrak", title: "Settings", onClose: { dismiss() }) {
                 Section("Daily goal") {
                     GoalStepper(goal: $goal)
                     NavigationLink("Recalculate from body stats") { GoalCalculatorView() }
-                        .buttonStyle(CartoonRowStyle(showsChevron: true))
+                        .buttonStyle(RetroRowStyle(showsChevron: true))
                 }
 
                 AIProviderSection()
 
                 Section("About") {
                     NavigationLink("Health sources") { SourcesView() }
-                        .buttonStyle(CartoonRowStyle(showsChevron: true))
+                        .buttonStyle(RetroRowStyle(showsChevron: true))
                     Link("Privacy policy", destination: AppLinks.privacyPolicy)
-                        .buttonStyle(CartoonRowStyle(showsChevron: true))
+                        .buttonStyle(RetroRowStyle(showsChevron: true))
                 }
 
                 Section {} footer: {
@@ -40,20 +40,19 @@ struct GoalStepper: View {
     @Binding var goal: Int
     /// Shown in place of the number when it already appears elsewhere on the screen.
     var label: String?
-    @AppStorage(CartoonTheme.storageKey) private var themeIndex = 0
 
     var body: some View {
         HStack {
             step("minus", by: -50)
             Spacer()
             if let label {
-                Text(label).font(Cartoon.display(20))
+                Text(label).font(Retro.display(18))
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(goal.formatted())
-                        .font(Cartoon.display(32, relativeTo: .title))
+                        .font(Retro.display(32, relativeTo: .title))
                         .contentTransition(.numericText(value: Double(goal)))
-                    Text("kcal").font(Cartoon.script(19))
+                    Text("kcal").font(Retro.display(17))
                 }
             }
             Spacer()
@@ -68,9 +67,9 @@ struct GoalStepper: View {
 
     private func step(_ symbol: String, by amount: Int) -> some View {
         Button { change(by: amount) } label: {
-            CartoonBadge(symbol: symbol, fill: CartoonTheme(index: themeIndex).palette.tab, size: 44)
+            RetroBadge(symbol: symbol, fill: Retro.soft, size: 44)
         }
-        .buttonStyle(.cartoonPress)
+        .buttonStyle(.retroPress)
         .buttonRepeatBehavior(.enabled)
     }
 
@@ -118,14 +117,14 @@ struct AIProviderSection: View {
                 }
 
             SecureField(provider.keyPlaceholder, text: $apiKey)
-                .font(Cartoon.code)
+                .font(Retro.code)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .onSubmit(verify)
 
             LabeledContent("Model") {
                 TextField(provider.defaultModel, text: $model)
-                    .font(Cartoon.code)
+                    .font(Retro.code)
                     .multilineTextAlignment(.trailing)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -162,14 +161,14 @@ struct AIProviderSection: View {
 
             if case .failed(let message) = status {
                 Text(message)
-                    .font(Cartoon.finePrint)
-                    .foregroundStyle(Cartoon.red)
+                    .font(Retro.finePrint)
+                    .foregroundStyle(Retro.alert)
             }
 
             Link(provider == .gemini ? "Get a free Google key" : "Get a \(provider.displayName) key", destination: provider.keyURL)
-                .buttonStyle(CartoonRowStyle(showsChevron: true))
+                .buttonStyle(RetroRowStyle(showsChevron: true))
             Link("View usage and billing", destination: provider.billingURL)
-                .buttonStyle(CartoonRowStyle(showsChevron: true))
+                .buttonStyle(RetroRowStyle(showsChevron: true))
         } header: {
             Text("Photo and meal logging")
         } footer: {
@@ -183,8 +182,8 @@ struct AIProviderSection: View {
     private var statusIcon: some View {
         switch status {
         case .checking: ProgressView()
-        case .connected: Image(systemName: "checkmark.circle.fill").foregroundStyle(Cartoon.green)
-        case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(Cartoon.red)
+        case .connected: Image(systemName: "checkmark.circle.fill").foregroundStyle(Retro.green)
+        case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(Retro.alert)
         case .unknown: EmptyView()
         }
     }

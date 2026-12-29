@@ -40,7 +40,7 @@ struct ProfileFields: View {
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 100)
                     Text(profile.usesMetric ? "kg" : "lb")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Retro.dim)
                 }
             }
         }
@@ -87,7 +87,7 @@ struct WeightGoalFields: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(rate.label)
-                                Text(rate.note).font(Cartoon.finePrint).foregroundStyle(.secondary)
+                                Text(rate.note).font(Retro.finePrint).foregroundStyle(Retro.dim)
                             }
                             Spacer()
                             if isSelected(rate) {
@@ -143,7 +143,7 @@ struct ActivityFields: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(level.title)
-                            Text(level.detail).font(Cartoon.finePrint).foregroundStyle(.secondary)
+                            Text(level.detail).font(Retro.finePrint).foregroundStyle(Retro.dim)
                         }
                         Spacer()
                         if level == profile.activity {
@@ -182,7 +182,7 @@ struct PlanBreakdownSection: View {
             } label: {
                 Label("Sources and method", systemImage: "book")
             }
-            .buttonStyle(CartoonRowStyle(showsChevron: true))
+            .buttonStyle(RetroRowStyle(showsChevron: true))
             .sheet(isPresented: $showSources) {
                 NavigationStack { SourcesView(showsDoneButton: true) }
             }
@@ -201,12 +201,12 @@ struct GoalCalculatorView: View {
     private var profile = StoredProfile()
 
     var body: some View {
-        CartoonForm(subtitle: "Settings", title: "Daily goal") {
+        RetroForm(subtitle: "Settings", title: "Daily goal") {
             ProfileFields()
             ActivityGoalFields()
             PlanBreakdownSection(plan: profile.plan)
         }
-        .cartoonAction("Use \(profile.plan.target.formatted()) a day", isDisabled: !profile.isValid, savesWork: true) {
+        .retroAction("Use \(profile.plan.target.formatted()) a day", isDisabled: !profile.isValid, savesWork: true) {
             calorieGoal = profile.plan.target
             Haptics.saved()
             dismiss()

@@ -33,16 +33,14 @@ struct PhotoLogView: View {
     }
 
     private var analyzeForm: some View {
-        CartoonForm(subtitle: "Add food", title: "Photo", onClose: { dismiss() }) {
+        RetroForm(subtitle: "Add food", title: "Photo", onClose: { dismiss() }) {
             // Overlaid on a fixed frame so a wide photo can't stretch the screen.
             Color.clear
                 .frame(height: 260)
                 .overlay { Image(uiImage: image).resizable().scaledToFill() }
-                .clipShape(.rect(cornerRadius: 4))
-                .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(Cartoon.ink, lineWidth: 3) }
-                .padding(12)
-                .cartoonCard(fill: Cartoon.white, radius: 8)
-                .rotationEffect(.degrees(-1.5))
+                .clipShape(.rect(cornerRadius: 10))
+                .padding(8)
+                .retroCard()
                 .accessibilityElement()
                 .accessibilityLabel("Your meal photo")
                 .containerValue(\.isBareRow, true)
@@ -60,7 +58,7 @@ struct PhotoLogView: View {
                 AIErrorSection(error: failure) { showSettings = true }
             }
         }
-        .cartoonAction(isAnalyzing ? "Estimating…" : "Estimate calories", isBusy: isAnalyzing, action: analyze)
+        .retroAction(isAnalyzing ? "Estimating…" : "Estimate calories", isBusy: isAnalyzing, action: analyze)
     }
 
     private func analyze() {

@@ -47,7 +47,7 @@ struct AIConsentView: View {
 
     var body: some View {
         NavigationStack {
-            CartoonForm(subtitle: "AI permission", title: "Send to \(provider.companyName)?", onClose: { dismiss() }) {
+            RetroForm(subtitle: "AI permission", title: "Send to \(provider.companyName)?", onClose: { dismiss() }) {
                 Section {
                     Point(icon: "photo.fill", title: "What's sent",
                           text: "The meal photo you take or choose, any details you type about it, and meal descriptions you type. Nothing else: not your name, profile, weight or history.")
@@ -66,24 +66,23 @@ struct AIConsentView: View {
                     Link("\(provider.companyName) privacy policy", destination: provider.privacyURL)
                     Link("FreeTrak privacy policy", destination: AppLinks.privacyPolicy)
                 }
-                .buttonStyle(CartoonRowStyle(showsChevron: true))
+                .buttonStyle(RetroRowStyle(showsChevron: true))
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 10) {
-                    CartoonActionButton(title: "Allow") {
+                    RetroActionButton(title: "Allow") {
                         provider.hasConsent = true
                         dismiss()
                         onAllow()
                     }
                     Button("Don't allow") { dismiss() }
-                        .font(Cartoon.display(17))
-                        .buttonStyle(CartoonChipStyle())
+                        .font(Retro.display(16))
+                        .buttonStyle(RetroChipStyle())
                 }
                 .padding(.horizontal, 22)
                 .padding(.vertical, 10)
             }
         }
-        .preferredColorScheme(.light)
         .presentationDetents([.large])
     }
 }
@@ -95,11 +94,11 @@ private struct Point: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            CartoonBadge(symbol: icon, size: 36)
+            RetroBadge(symbol: icon, size: 36)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(Cartoon.display(19))
-                Text(text).font(Cartoon.finePrint).foregroundStyle(.secondary)
+                Text(title).font(Retro.display(17))
+                Text(text).font(Retro.finePrint).foregroundStyle(Retro.dim)
             }
         }
         .accessibilityElement(children: .combine)
