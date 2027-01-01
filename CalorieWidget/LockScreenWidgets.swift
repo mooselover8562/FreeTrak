@@ -8,30 +8,46 @@ import SwiftUI
 
 // Lock screen widgets. Each is its own widget kind so all three show up as separate
 // choices in the lock screen widget picker. They share the home screen widget's timeline.
+// The lock screen drops colors, so everything is a shade of white.
 
-// MARK: - Rings (small circle)
+/// The app's calorie dots in lock screen shades.
+private struct LockDots: View {
+    let entry: CalorieEntry
+    let columns: Int
+    let rows: Int
 
-struct LockRingsWidget: Widget {
+    var body: some View {
+        DotGauge(used: entry.used, columns: columns, rows: rows,
+                 lit: .white, unlit: .white.opacity(0.3), marker: .white)
+            .widgetAccentable()
+    }
+}
+
+// MARK: - Dots (small circle)
+
+struct LockDotsWidget: Widget {
     var body: some WidgetConfiguration {
+        // The kind keeps its first name so widgets already on lock screens stay there.
         StaticConfiguration(kind: "LockRingsWidget", provider: Provider()) { entry in
-            LockRingsView(entry: entry)
+            LockDotsView(entry: entry)
                 .containerBackground(Color.clear, for: .widget)
         }
-        .configurationDisplayName("Rings")
-        .description("Your calorie, protein and carb rings.")
+        .configurationDisplayName("Calorie Dots")
+        .description("Calories left today, as dots.")
         .supportedFamilies([.accessoryCircular])
     }
 }
 
-struct LockRingsView: View {
+struct LockDotsView: View {
     let entry: CalorieEntry
 
     var body: some View {
-        // Three rings read better than four at this size.
-        MacroRings(rings: Array(entry.rings.prefix(3)), lineWidth: 6, spacing: 1.5)
-            .padding(2)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(entry.accessibilitySummary)
+        ZStack {
+            AccessoryWidgetBackground()
+            LockDots(entry: entry, columns: 4, rows: 4).padding(14)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(entry.accessibilitySummary)
     }
 }
 
@@ -55,16 +71,16 @@ struct LockCaloriesView: View {
     var body: some View {
         ZStack {
             AccessoryWidgetBackground()
-            VStack(spacing: -2) {
-                Text("\(abs(entry.remaining))")
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
-                    .monospacedDigit()
+            VStack(spacing: -1) {
+                Text(abs(entry.remaining).formatted())
+                    .font(.system(size: 20, weight: .bold))
+                    .tracking(-0.6)
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
                     .widgetAccentable()
-                Text(entry.isOver ? "OVER" : "LEFT")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Clean.dim)
+                Text(entry.isOver ? "over" : "left")
+                    .font(.system(size: 11, weight: .semibold))
+                    .opacity(0.7)
             }
             .padding(.horizontal, 6)
         }
@@ -73,7 +89,7 @@ struct LockCaloriesView: View {
     }
 }
 
-// MARK: - Rings and calories left (rectangle)
+// MARK: - Number and dots (rectangle)
 
 struct LockSummaryWidget: Widget {
     var body: some WidgetConfiguration {
@@ -81,8 +97,8 @@ struct LockSummaryWidget: Widget {
             LockSummaryView(entry: entry)
                 .containerBackground(Color.clear, for: .widget)
         }
-        .configurationDisplayName("Rings and Calories")
-        .description("Your rings and calories left, side by side.")
+        .configurationDisplayName("Calories and Dots")
+        .description("Calories left today, as a number above the dots.")
         .supportedFamilies([.accessoryRectangular])
     }
 }
@@ -90,22 +106,23 @@ struct LockSummaryWidget: Widget {
 struct LockSummaryView: View {
     let entry: CalorieEntry
 
+    /// Just the number while there are calories left, like the home screen widget.
     var body: some View {
-        HStack(spacing: 10) {
-            MacroRings(rings: entry.rings, lineWidth: 5, spacing: 1.5)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("\(abs(entry.remaining))")
-                    .font(.system(size: 26, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                Text(abs(entry.remaining).formatted())
+                    .font(.system(size: 30, weight: .bold))
+                    .tracking(-1)
                     .widgetAccentable()
-                Text(entry.isOver ? "kcal over" : "kcal left")
-                    .font(.caption)
-                    .foregroundStyle(Clean.dim)
+                if entry.isOver {
+                    Text("over").font(.system(size: 15, weight: .semibold)).opacity(0.7)
+                }
             }
-            Spacer(minLength: 0)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            LockDots(entry: entry, columns: 20, rows: 4)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(entry.accessibilitySummary)
     }
@@ -118,8 +135,8 @@ extension CalorieEntry {
     }
 }
 
-#Preview("Rings", as: .accessoryCircular) {
-    LockRingsWidget()
+#Preview("Dots", as: .accessoryCircular) {
+    LockDotsWidget()
 } timeline: {
     CalorieEntry(date: .now, snapshot: .sample)
 }

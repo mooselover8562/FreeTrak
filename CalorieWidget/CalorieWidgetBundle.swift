@@ -12,7 +12,7 @@ import SwiftUI
 struct CalorieWidgetBundle: WidgetBundle {
     var body: some Widget {
         CalorieWidget()
-        LockRingsWidget()
+        LockDotsWidget()
         LockCaloriesWidget()
         LockSummaryWidget()
     }

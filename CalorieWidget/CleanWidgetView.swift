@@ -19,7 +19,6 @@ struct CleanWidgetView: View {
     private var dim: Color { isFullColor ? Clean.dim : .white.opacity(0.7) }
     private var track: Color { isFullColor ? Clean.soft : .white.opacity(0.25) }
     private var countColor: Color { isFullColor && entry.isOver ? Clean.alert : ink }
-    private var used: Double { entry.snapshot.goal > 0 ? Double(entry.snapshot.calories) / Double(entry.snapshot.goal) : 0 }
 
     var body: some View {
         Group {
@@ -79,7 +78,7 @@ struct CleanWidgetView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.5)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            DotGauge(used: used, columns: columns, lit: ink, unlit: track, marker: isFullColor ? Clean.marker : .white)
+            DotGauge(used: entry.used, columns: columns, lit: ink, unlit: track, marker: isFullColor ? Clean.marker : .white)
         }
     }
 

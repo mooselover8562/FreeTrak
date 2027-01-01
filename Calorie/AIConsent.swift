@@ -54,7 +54,7 @@ struct AIConsentView: View {
                     Point(icon: "building.2.fill", title: "Who it's sent to",
                           text: "\(provider.companyName), the AI service you set up, directly from this iPhone using your own key. FreeTrak's developer never sees it.")
                     Point(icon: "sparkles", title: "Why",
-                          text: "\(provider.companyName)'s AI estimates the calories and macros so you don't have to type them.")
+                          text: "\(provider.companyName)'s AI estimates the calories and nutrients so you don't have to type them.")
                     Point(icon: "doc.text.fill", title: "How it's handled",
                           text: "\(provider.companyName) processes it under its own privacy policy. Free plans may let \(provider.companyName) use what you send to improve its products.")
                 } header: {
